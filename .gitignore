@@ -13,3 +13,7 @@ node_modules/
 .DS_Store
 ._*
 test-results/
+dist/
+build/
+*.spec
+*.egg-info/

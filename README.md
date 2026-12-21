@@ -4,7 +4,19 @@
 
 Créez un tableau de bord de température, d’humidité ou de consommation électrique dans votre navigateur. Les relevés restent sur votre ordinateur dans une base SQLite. Vous pouvez commencer sans matériel, sans compte et sans installer de paquet Python supplémentaire.
 
-## Installer le kit
+## Installer sans terminal
+
+Téléchargez [l’installateur de votre système](https://github.com/vandervan0001/local-readings-kit/releases/latest) et ouvrez-le par un double-clic. Les fichiers **Source code** sont réservés au démarrage manuel.
+
+- **Windows x64** · ouvrez le fichier `windows-x64-setup.exe` et choisissez votre langue. Python est inclus. Windows peut bloquer cet installateur non signé.
+- **Debian ou Ubuntu avec bureau** · ouvrez le fichier `.deb` et cliquez sur **Installer**. Le gestionnaire installe Python et les composants manquants.
+- **Mac Apple Silicon** · la vérification Apple reste à terminer. L’installateur Mac n’est pas encore distribué.
+
+Ouvrez **Local Readings Kit**. Le navigateur affiche l’assistant. Choisissez **Simulation** puis **Continuer**, **Tester la lecture** et **Enregistrer**. Gardez la petite fenêtre du kit ouverte pour collecter les mesures.
+
+[Guide d’installation graphique et dossiers de données](docs/installation.md)
+
+## Démarrage manuel à partir des sources
 
 Sur Linux ou macOS, utilisez Python 3.11 ou plus récent avec SQLite. Sous Debian ou Ubuntu, installez au besoin `git` et `python3` avec `sudo apt install git python3`. Sur macOS, [python.org](https://www.python.org/downloads/) fournit un installateur.
 

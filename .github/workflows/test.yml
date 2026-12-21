@@ -36,3 +36,55 @@ jobs:
       - run: npm ci --prefix tests --ignore-scripts
       - run: tests/node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: node tests/browser.cjs
+
+  debian:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils python3-tk xvfb xauth xdg-utils imagemagick
+      - run: /usr/bin/python3 packaging/linux/build.py --output-dir dist
+      - run: xvfb-run -a /usr/bin/python3 packaging/linux/test_package.py dist/local-readings-kit_*_all.deb
+      - name: Install and verify on the disposable runner
+        run: |
+          sudo apt-get install -y ./dist/local-readings-kit_*_all.deb
+          xvfb-run -a /usr/bin/local-readings-kit --self-test "$RUNNER_TEMP/desktop.json"
+          cat "$RUNNER_TEMP/desktop.json"
+          xvfb-run -a /usr/bin/python3 -I packaging/linux/preview.py
+          sudo apt-get remove -y local-readings-kit
+          test ! -e /usr/bin/local-readings-kit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: debian
+          path: dist/*.deb
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-previews
+          path: desktop-*.png
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+          architecture: x64
+      - run: 'python -m pip install --only-binary=:all: pyinstaller==6.22.3'
+      - run: python packaging/freeze.py
+      - run: python packaging/windows/build.py
+      - run: python packaging/windows/test_install.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: dist/*-windows-x64-setup.exe
+          if-no-files-found: error

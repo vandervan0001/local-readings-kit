@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Local Readings Kit
+GenericName=Local sensor dashboard
+GenericName[fr]=Tableau de bord de mesures
+Comment=Set up your devices and view readings in your browser
+Comment[fr]=Configurer les appareils et consulter les relevés dans le navigateur
+Exec=/usr/bin/local-readings-kit
+Icon=local-readings-kit
+Terminal=false
+Categories=Utility;
+Keywords=monitoring;measurements;temperature;dashboard;
+Keywords[fr]=suivi;mesures;température;relevés;
