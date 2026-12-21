@@ -182,7 +182,7 @@ function localInput(date) {
     "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
 }
 
-async function history() {
+async function refreshHistory() {
   const serial = ++requestNumber;
   const period = el("period").value;
   if (period === "custom" && !customRange) {
@@ -223,7 +223,7 @@ async function history() {
 async function refresh() {
   try {
     renderLatest(await get("/api/latest"));
-    await history();
+    await refreshHistory();
   } catch (error) {
     notice(tr("connection") + " · " + error.message, true);
   }
@@ -247,15 +247,15 @@ async function init() {
     el("metric").value = metric;
     refresh();
   });
-  el("device").addEventListener("change", () => { setMetrics(); history(); });
-  el("metric").addEventListener("change", history);
+  el("device").addEventListener("change", () => { setMetrics(); refreshHistory(); });
+  el("metric").addEventListener("change", refreshHistory);
   el("period").addEventListener("change", () => {
     el("custom").hidden = el("period").value !== "custom";
     if (!el("custom").hidden && !el("start").value) {
       el("start").value = localInput(new Date(Date.now() - 3600000));
       el("end").value = localInput(new Date());
     }
-    history();
+    refreshHistory();
   });
   el("custom").addEventListener("submit", event => {
     event.preventDefault();
@@ -267,13 +267,13 @@ async function init() {
       return;
     }
     customRange = {start, end};
-    history();
+    refreshHistory();
   });
   for (const field of ["start", "end"]) {
     el(field).addEventListener("input", () => {
       customRange = null;
       lastHistory = null;
-      history();
+      refreshHistory();
     });
   }
   new ResizeObserver(() => drawChart(lastHistory)).observe(el("chart"));
