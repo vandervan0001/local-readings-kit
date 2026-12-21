@@ -14,7 +14,7 @@ Download the [installer for your system](https://github.com/vandervan0001/local-
 
 Open **Local Readings Kit**. Your browser opens the wizard. Choose **Simulator**, then **Continue**, **Test reading** and **Save**. Keep the small app window open to collect readings.
 
-[Graphical installation guide and data folders](docs/install.md)
+[Installation guide](docs/install.md) · [Tested compatibility](docs/install.md#tested-compatibility) · [Release history](CHANGELOG.md)
 
 ## Manual setup from source
 

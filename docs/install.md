@@ -10,6 +10,8 @@ The Mac build includes Python. Its Developer ID signature was verified. [Gatekee
 
 ## Windows x64
 
+The installer requires x64 Windows on Intel or AMD. It excludes 32-bit Windows and Windows on ARM. Use an up-to-date browser.
+
 1. Open `Local-Readings-Kit-0.3.0-windows-x64-setup.exe`. The installer is unsigned. If [Windows blocks the file](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation), stop the installation.
 2. Choose **English** and follow the instructions. The installer includes Python and runs without administrator privileges.
 3. Launch **Local Readings Kit** from the desktop shortcut.
@@ -21,6 +23,21 @@ Use a computer with a desktop environment and a graphical `.deb` package manager
 1. Open `local-readings-kit_0.3.0_all.deb` in the package manager.
 2. Click **Install** and accept the required dependencies.
 3. Open **Local Readings Kit** from the applications menu.
+
+## Tested compatibility
+
+These results apply to the files in [release 0.3.0](https://github.com/vandervan0001/local-readings-kit/releases/tag/v0.3.0). The Windows tests used x64 virtual machines and silent installation.
+
+| Environment | Checks |
+| --- | --- |
+| Windows 10 22H2 x64, Enterprise Evaluation, build 19045 | Installation as a standard user, shortcuts and launch. Created, saved and displayed a simulated reading in Chrome for Testing 159.0.8154.112. The SQLite file had the same checksum after uninstall. |
+| Windows 11 24H2 x64, Enterprise LTSC Evaluation, build 26100 | Installation as a standard user, shortcuts, self-test with bundled Python, app window and an HTTP 200 response from the local setup API. The SQLite file had the same checksum after uninstall. [GitHub Actions log](https://github.com/vandervan0001/local-readings-kit/actions/runs/50794083354/job/156751381105) |
+| Windows Server 2025 x64 | Installation, shortcuts, app self-test and data retention on uninstall. [GitHub Actions log](https://github.com/vandervan0001/local-readings-kit/actions/runs/50762317963/job/156644487965) |
+| Ubuntu 24.04 x64 | Installed the `.deb` with APT. Verified the graphical self-test under Xvfb and uninstall. [GitHub Actions log](https://github.com/vandervan0001/local-readings-kit/actions/runs/50762317963/job/156644487909) |
+
+Use an up-to-date browser. The wizard could not load its settings in Edge 92 during the Windows 10 test. The full double-click installation flow and SmartScreen remain untested. Dashboard rendering in a browser on Windows 11 also remains untested.
+
+The guide covers Debian 12 or later. The `.deb` was tested on Ubuntu 24.04. No physical mini-PC or Raspberry Pi was tested. See the [hardware guide](hardware.en.md) for the checks performed for each source.
 
 ## See your first reading
 
