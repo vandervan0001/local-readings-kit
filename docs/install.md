@@ -39,3 +39,10 @@ Click **Data folder** to find `installation.sqlite3`, which holds your settings 
 | macOS | `~/Library/Application Support/Local Readings Kit` |
 | Windows | `%LOCALAPPDATA%\Local Readings Kit` |
 | Linux | `~/.local/share/local-readings-kit` by default, or `$XDG_DATA_HOME/local-readings-kit` if the variable specifies an absolute path |
+
+### Restore a kit backup
+
+1. Click **Data folder** and leave it open. Click **Quit** in the kit.
+2. Go up one level in the file manager. Rename the entire data folder by adding `-old`. Keep all its files together.
+3. Create an empty folder with the original name. Copy your own setup backup into it. Name the copy `installation.sqlite3` and check the extension.
+4. Reopen the kit and check the points and history. Collection resumes at the saved addresses. To go back, quit, rename the new folder and give the original folder its old name.

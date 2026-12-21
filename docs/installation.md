@@ -39,3 +39,10 @@ Cliquez sur **Dossier des données** pour retrouver le fichier `installation.sql
 | macOS | `~/Library/Application Support/Local Readings Kit` |
 | Windows | `%LOCALAPPDATA%\Local Readings Kit` |
 | Linux | `~/.local/share/local-readings-kit` par défaut, ou `$XDG_DATA_HOME/local-readings-kit` si la variable indique un chemin absolu |
+
+### Restaurer une sauvegarde du kit
+
+1. Cliquez sur **Dossier des données** et gardez le dossier ouvert. Cliquez sur **Quitter** dans le kit.
+2. Remontez d’un niveau dans le gestionnaire de fichiers. Renommez le dossier de données entier en ajoutant `-ancien`. Conservez-le avec tous ses fichiers.
+3. Créez un dossier vide qui reprend le nom initial. Copiez-y votre propre sauvegarde de l’assistant et nommez la copie `installation.sqlite3`. Vérifiez l’extension.
+4. Relancez le kit et vérifiez les points et l’historique. La collecte reprend aux adresses enregistrées. Si nécessaire, quittez, renommez le nouveau dossier et redonnez son nom d’origine au dossier conservé.

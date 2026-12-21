@@ -1,6 +1,7 @@
 """Build a self-contained GUI with the active Python runtime and Tk."""
 
 import argparse
+from hashlib import sha256
 from importlib.metadata import distribution
 from pathlib import Path
 import runpy
@@ -12,18 +13,36 @@ NAME = "Local Readings Kit"
 VERSION = runpy.run_path(str(ROOT / "readings_kit" / "__init__.py"))["__version__"]
 
 
-def notices():
+def windows_notices(work):
+    # CPython's Windows distribution can omit the separate Tcl/Tk notices.
+    from tkinter import Tcl
+    from urllib.request import urlopen
+    version = Tcl().eval("info patchlevel")
+    if version != "8.6.15":
+        raise RuntimeError(f"Review the notices for Tcl/Tk {version} before distribution.")
+    for library, digest in (
+        ("tcl", "c0a69a2bfd757361ec7e6143973b103c90409316b49e9c88db26ad6388e79f16"),
+        ("tk", "2cde822b93ca16ae535c954b7dfe658b4ad10df2a193628d1b358f1765e8b198"),
+    ):
+        url = f"https://raw.githubusercontent.com/tcltk/{library}/core-8-6-15/license.terms"
+        with urlopen(url, timeout=20) as stream:
+            data = stream.read()
+        if sha256(data).hexdigest() != digest:
+            raise RuntimeError(f"Unexpected {library} notice")
+        notice = work / library / "license.terms"
+        notice.parent.mkdir(exist_ok=True)
+        notice.write_bytes(data)
+        yield notice
+
+
+def notices(work):
     yield ROOT / "LICENSE"
     installer = distribution("pyinstaller")
     yield next(installer.locate_file(item) for item in installer.files if item.name == "COPYING.txt")
     runtime = Path(sys.base_prefix)
     if sys.platform == "win32":
         yield runtime / "LICENSE.txt"
-        for library in ("tcl", "tk"):
-            terms = sorted((runtime / "tcl").glob(library + "*/license.terms"))
-            if not terms:
-                raise RuntimeError("Missing Tcl/Tk notices in " + str(runtime))
-            yield from terms
+        yield from windows_notices(work)
     else:
         # The full python-build-standalone archive ships its notices next to install/.
         licenses = runtime.parent / "licenses"
@@ -55,7 +74,7 @@ def main():
     for name in ("icon.png", "index.html", "setup.html", "app.js", "setup.js", "setup.css", "style.css"):
         path = ROOT / "readings_kit/static" / name
         command.extend(["--add-data", f"{path}:readings_kit/static"])
-    for path in notices():
+    for path in notices(work):
         subdir = path.parent.name if path.name == "license.terms" else ""
         command.extend(["--add-data", f"{path}:notices/{subdir}"])
     command.append(str(ROOT / "packaging/launch.py"))
