@@ -1,5 +1,7 @@
 # Local Readings Kit
 
+[English guide](README.en.md)
+
 Un petit tableau de bord de relevés sur votre ordinateur. Python et SQLite suffisent. Aucun compte, service distant ou abonnement n’est nécessaire.
 
 ## Démarrer la démonstration
@@ -8,6 +10,15 @@ Prérequis sur Linux ou macOS
 
 - Python 3.11 ou plus récent, avec SQLite.
 - Git pour cloner le dépôt.
+
+Sur Debian ou Ubuntu, `sudo apt install git python3` installe les prérequis. Sur macOS, installez Python depuis [python.org](https://www.python.org/downloads/) si nécessaire.
+
+Sur la page GitHub du dépôt, copiez l’URL proposée par **Code**. Remplacez `URL_DU_DEPOT` ci-dessous par cette URL.
+
+```sh
+git clone URL_DU_DEPOT local-readings-kit
+cd local-readings-kit
+```
 
 Depuis le dossier du dépôt cloné, lancez
 
@@ -27,6 +38,8 @@ python3 -m readings_kit demo --port 8766 --db data/autre-demo.sqlite3
 ## Utiliser le tableau de bord
 
 Les cartes indiquent la dernière valeur et son heure. Une mesure est marquée périmée après trois intervalles sans nouveau relevé. Une mesure jamais reçue est marquée absente. Une erreur de collecte apparaît au-dessus des cartes.
+
+Le sélecteur en haut de page permet de passer en anglais. Le lien `/?lang=en` ouvre directement cette version. Les libellés personnalisés peuvent fournir un champ facultatif `label_en`.
 
 Choisissez un appareil, une mesure et une période. La période personnalisée accepte au plus 31 jours. Le graphique utilise des moyennes par tranche lorsque la période contient beaucoup de points. Le tableau dépliable donne les points affichés. Le CSV contient les relevés bruts de la sélection, avec des dates UTC et une borne de fin exclue. Les heures à l’écran suivent le fuseau du navigateur.
 
@@ -61,7 +74,7 @@ python3 -m readings_kit restore --input backups/sonde-001.sqlite3 --db data/sond
 python3 -m readings_kit serve --config ma-sonde.toml --db data/sonde-restauree.sqlite3
 ```
 
-La restauration vérifie l’intégrité SQLite et crée une nouvelle base. Elle refuse d’écraser un fichier. Conservez aussi la configuration correspondante. Pour reprendre la collecte sur la base restaurée, arrêtez d’abord l’ancienne instance. Protégez les sauvegardes et stockez-en une copie sur un autre support.
+La restauration vérifie l’intégrité SQLite et crée une nouvelle base. Elle refuse d’écraser un fichier. Conservez aussi la configuration correspondante. Pour reprendre la collecte sur la base restaurée, arrêtez d’abord l’ancienne instance. Protégez les sauvegardes et stockez-en une copie sur un autre support. Le système de fichiers de destination doit accepter les liens physiques. Sinon, créez la sauvegarde en local puis copiez le fichier terminé sur le support.
 
 ## Dépannage
 

@@ -39,9 +39,9 @@ def connect(path, mode="ro"):
 def validate(db):
     if (db.execute("PRAGMA application_id").fetchone()[0] != APP_ID
             or db.execute("PRAGMA user_version").fetchone()[0] != VERSION):
-        raise ValueError("Base inconnue ou version incompatible")
+        raise ValueError("Unknown database or incompatible version")
     if not db.execute("SELECT fingerprint FROM installation WHERE id=1").fetchone():
-        raise ValueError("Configuration de base absente")
+        raise ValueError("Database configuration missing")
     db.execute("SELECT device, metric, ts, value FROM readings LIMIT 0")
     db.execute("SELECT device, metric, ts, value FROM latest LIMIT 0")
 
@@ -59,7 +59,7 @@ class Store:
                 version = db.execute("PRAGMA user_version").fetchone()[0]
                 if app_id == 0 and version == 0:
                     if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
-                        raise ValueError("Base existante étrangère")
+                        raise ValueError("Existing database belongs to another application")
                     for statement in SCHEMA.split(";"):
                         if statement.strip():
                             db.execute(statement)
@@ -71,14 +71,14 @@ class Store:
                     validate(db)
                 stored = db.execute("SELECT fingerprint FROM installation WHERE id=1").fetchone()[0]
                 if stored != fingerprint(config):
-                    raise ValueError("Configuration différente. Choisir une nouvelle base.")
+                    raise ValueError("Configuration differs. Choose a new database.")
             db.execute("PRAGMA journal_mode=WAL")
 
     def put(self, rows):
         checked = []
         for device, metric, ts, value in rows:
             if type(ts) is not int or not 0 <= ts <= 253402300799:
-                raise ValueError("Horodatage invalide")
+                raise ValueError("Invalid timestamp")
             checked.append((device, metric, ts, number(value)))
         with closing(connect(self.path, "rw")) as db, db:
             # A repeated timestamp keeps the first observation.
@@ -118,9 +118,9 @@ def copy_database(source, destination):
     """Copy a live SQLite snapshot to a new file. Never replace a destination."""
     source, destination = Path(source).resolve(), Path(destination).absolute()
     if destination.exists() or destination.is_symlink():
-        raise FileExistsError("La destination existe déjà")
+        raise FileExistsError("Destination already exists")
     if not destination.parent.is_dir():
-        raise FileNotFoundError("Le dossier de destination doit exister")
+        raise FileNotFoundError("Destination directory must exist")
     fd, temporary = tempfile.mkstemp(prefix=".snapshot-", dir=destination.parent)
     os.close(fd)
     try:
@@ -129,7 +129,7 @@ def copy_database(source, destination):
             src.backup(dst)
             validate(dst)
             if dst.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                raise ValueError("Échec du contrôle d’intégrité")
+                raise ValueError("Integrity check failed")
         # Hard link publishes a complete file atomically and refuses an existing target.
         os.link(temporary, destination)
     finally:

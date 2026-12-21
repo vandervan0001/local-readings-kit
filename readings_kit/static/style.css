@@ -15,6 +15,7 @@ body { margin: 0; }
 .brand { min-height: 64px; display: flex; align-items: center; gap: 12px; font-weight: 700; }
 .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #a8e8d9; color: #16313f; font-size: 27px; }
 .local { margin-left: auto; font-size: .8rem; font-weight: 500; color: #c4d9df; }
+#language { padding: 5px 8px; font-size: .8rem; }
 .intro { padding: 38px 0 20px; }
 .eyebrow { color: var(--accent); font-weight: 750; font-size: .72rem; letter-spacing: .14em; margin: 0 0 6px; }
 h1, h2, p { margin-top: 0; }

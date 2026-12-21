@@ -2,9 +2,54 @@
 
 const el = id => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
-const formatNumber = n => new Intl.NumberFormat("fr-CH", {maximumFractionDigits: 2}).format(n);
-const formatTime = ts => new Date(ts * 1000).toLocaleString("fr-CH");
+const words = {
+  fr: {
+    local: "Sur cet ordinateur", dashboard: "TABLEAU DE BORD", readings: "Relevés locaux",
+    intro: "Dernières mesures et historique des appareils configurés.", latest: "Dernières valeurs",
+    history: "HISTORIQUE", chart: "Courbe des mesures", export: "Exporter en CSV",
+    device: "Appareil", metric: "Mesure", period: "Période", hour: "1 heure", hours6: "6 heures",
+    hours24: "24 heures", days7: "7 jours", custom: "Personnalisée", start: "Début",
+    end: "Fin exclue", show: "Afficher", points: "Voir les points affichés", time: "Heure locale",
+    value: "Valeur", count: "Relevés", footer: "Les heures affichées sont celles du navigateur. Le CSV utilise UTC.",
+    missing: "Absent", stale: "Périmé", fresh: "À jour", checked: "Vérifié à",
+    simulated: "Des mesures simulées sont présentes.", problems: "mesure(s) absente(s) ou périmée(s).",
+    error: "Collecte en erreur", active: "Collecte locale active.", empty: "Aucun relevé sur cette période.",
+    choose: "Choisir le début et la fin de la période.", invalid: "Choisir une période valide de 31 jours maximum.",
+    chartAlt: "Courbe historique, détails disponibles dans le tableau des points",
+    buckets: "Moyennes par tranches de", csv: "Le CSV contient les relevés bruts.", displayed: "point(s) affiché(s).",
+    connection: "Connexion au serveur impossible", loading: "Chargement impossible", loadingNow: "Chargement des relevés…"
+  },
+  en: {
+    local: "On this computer", dashboard: "DASHBOARD", readings: "Local readings",
+    intro: "Latest measurements and history for configured devices.", latest: "Latest values",
+    history: "HISTORY", chart: "Measurement chart", export: "Export CSV",
+    device: "Device", metric: "Measurement", period: "Period", hour: "1 hour", hours6: "6 hours",
+    hours24: "24 hours", days7: "7 days", custom: "Custom", start: "Start",
+    end: "End (exclusive)", show: "Show", points: "View displayed points", time: "Local time",
+    value: "Value", count: "Readings", footer: "Times use the browser’s time zone. CSV uses UTC.",
+    missing: "Missing", stale: "Stale", fresh: "Current", checked: "Checked at",
+    simulated: "Simulated measurements are present.", problems: "missing or stale measurement(s).",
+    error: "Collection error", active: "Local collection is active.", empty: "No readings in this period.",
+    choose: "Choose a start and end time.", invalid: "Choose a valid period of up to 31 days.",
+    chartAlt: "Historical chart, with values available in the points table",
+    buckets: "Averages in intervals of", csv: "CSV contains raw readings.", displayed: "point(s) displayed.",
+    connection: "Cannot connect to the server", loading: "Cannot load", loadingNow: "Loading readings…"
+  }
+};
+let language = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "fr";
+const tr = key => words[language][key];
+const label = item => language === "en" && item.label_en ? item.label_en : item.label;
+const locale = () => language === "en" ? "en-GB" : "fr-CH";
+const formatNumber = n => new Intl.NumberFormat(locale(), {maximumFractionDigits: 2}).format(n);
+const formatTime = ts => new Date(ts * 1000).toLocaleString(locale());
 let config, lastHistory, customRange, requestNumber = 0;
+
+function translate() {
+  document.documentElement.lang = language;
+  el("language").value = language;
+  document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = tr(n.dataset.i18n); });
+  if (!config) el("notice").textContent = tr("loadingNow");
+}
 
 function node(tag, text, className) {
   const n = document.createElement(tag);
@@ -22,7 +67,7 @@ async function get(url) {
 
 function options(select, items) {
   select.replaceChildren(...items.map(item => {
-    const option = node("option", item.label);
+    const option = node("option", label(item));
     option.value = item.id;
     return option;
   }));
@@ -49,24 +94,24 @@ function renderLatest(data) {
       const stale = reading && (data.now - reading.ts > 3 * config.interval_seconds || reading.ts > data.now);
       if (missing || stale) problems++;
       const card = node("article", undefined, "card");
-      card.append(node("h3", device.label + " · " + metric.label));
+      card.append(node("h3", label(device) + " · " + label(metric)));
       const value = node("p", missing ? "—" : formatNumber(reading.value), "value");
       if (!missing) value.append(node("span", " " + metric.unit, "unit"));
       card.append(value);
-      card.append(node("span", missing ? "Absent" : stale ? "Périmé" : "À jour",
+      card.append(node("span", missing ? tr("missing") : stale ? tr("stale") : tr("fresh"),
         "badge" + (missing || stale ? " warn" : "")));
       if (reading) card.append(node("p", formatTime(reading.ts), "muted"));
       cards.push(card);
     }
   }
   el("cards").replaceChildren(...cards);
-  el("updated").textContent = "Vérifié à " + new Date(data.now * 1000).toLocaleTimeString("fr-CH");
+  el("updated").textContent = tr("checked") + " " + new Date(data.now * 1000).toLocaleTimeString(locale());
   const simulated = config.devices.some(d => d.source === "simulated");
   const messages = [];
-  if (simulated) messages.push("Des mesures simulées sont présentes.");
-  if (problems) messages.push(problems + " mesure(s) absente(s) ou périmée(s).");
-  if (data.health.errors.length) messages.push("Collecte en erreur : " + data.health.errors.join(" · "));
-  if (!messages.length) messages.push("Collecte locale active.");
+  if (simulated) messages.push(tr("simulated"));
+  if (problems) messages.push(problems + " " + tr("problems"));
+  if (data.health.errors.length) messages.push(tr("error") + " · " + data.health.errors.join(" · "));
+  if (!messages.length) messages.push(tr("active"));
   notice(messages.join(" "), Boolean(problems || data.health.errors.length));
 }
 
@@ -81,7 +126,7 @@ function drawChart(history) {
   const holder = el("chart");
   holder.replaceChildren();
   if (!history || !history.points.length) {
-    holder.append(node("p", "Aucun relevé sur cette période.", "muted"));
+    holder.append(node("p", tr("empty"), "muted"));
     return;
   }
   const points = history.points;
@@ -95,7 +140,7 @@ function drawChart(history) {
   const x = ts => left + (ts - first) / (last - first || 1) * (width - left - right);
   const y = value => top + (max - value) / (max - min) * (height - top - bottom);
   const svg = svgNode("svg", {viewBox: `0 0 ${width} ${height}`, role: "img",
-    "aria-label": "Courbe historique, détails disponibles dans le tableau des points"});
+    "aria-label": tr("chartAlt")});
   for (let i = 0; i <= 4; i++) {
     const v = min + (max - min) * i / 4, py = y(v);
     svg.append(svgNode("line", {x1: left, x2: width - right, y1: py, y2: py, stroke: "#d8e2e5"}));
@@ -104,7 +149,7 @@ function drawChart(history) {
   const ticks = width < 550 ? 3 : 5;
   for (let i = 0; i < ticks; i++) {
     const ts = first + (last - first) * i / (ticks - 1);
-    const text = new Date(ts * 1000).toLocaleString("fr-CH", {
+    const text = new Date(ts * 1000).toLocaleString(locale(), {
       ...(last - first > 86400 ? {day: "2-digit", month: "2-digit"} : {}),
       hour: "2-digit", minute: "2-digit"
     });
@@ -142,7 +187,7 @@ async function history() {
   const period = el("period").value;
   if (period === "custom" && !customRange) {
     lastHistory = null;
-    el("chart-note").textContent = "Choisir le début et la fin de la période.";
+    el("chart-note").textContent = tr("choose");
     el("export").removeAttribute("href");
     el("chart").replaceChildren();
     el("points").replaceChildren();
@@ -157,8 +202,8 @@ async function history() {
     lastHistory = data;
     el("export").href = "/api/export?" + query;
     el("chart-note").textContent = data.bucket_seconds > 1
-      ? "Moyennes par tranches de " + data.bucket_seconds + " s. Le CSV contient les relevés bruts."
-      : data.points.length + " point(s) affiché(s).";
+      ? tr("buckets") + " " + data.bucket_seconds + " s. " + tr("csv")
+      : data.points.length + " " + tr("displayed");
     drawChart(data);
     el("points").replaceChildren(...data.points.map(p => {
       const row = node("tr");
@@ -180,14 +225,28 @@ async function refresh() {
     renderLatest(await get("/api/latest"));
     await history();
   } catch (error) {
-    notice("Connexion au serveur impossible : " + error.message, true);
+    notice(tr("connection") + " · " + error.message, true);
   }
 }
 
 async function init() {
+  translate();
   config = await get("/api/config");
   options(el("device"), config.devices);
   setMetrics();
+  el("language").addEventListener("change", () => {
+    const device = el("device").value, metric = el("metric").value;
+    language = el("language").value;
+    const url = new URL(location.href);
+    url.searchParams.set("lang", language);
+    window.history.replaceState(null, "", url);
+    translate();
+    options(el("device"), config.devices);
+    el("device").value = device;
+    setMetrics();
+    el("metric").value = metric;
+    refresh();
+  });
   el("device").addEventListener("change", () => { setMetrics(); history(); });
   el("metric").addEventListener("change", history);
   el("period").addEventListener("change", () => {
@@ -203,7 +262,7 @@ async function init() {
     const start = Math.floor(new Date(el("start").value).getTime() / 1000);
     const end = Math.floor(new Date(el("end").value).getTime() / 1000);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end - start > 31 * 86400) {
-      el("chart-note").textContent = "Choisir une période valide de 31 jours maximum.";
+      el("chart-note").textContent = tr("invalid");
       el("export").removeAttribute("href");
       return;
     }
@@ -222,4 +281,4 @@ async function init() {
   setInterval(refresh, 10000);
 }
 
-init().catch(error => notice("Chargement impossible : " + error.message, true));
+init().catch(error => notice(tr("loading") + " · " + error.message, true));

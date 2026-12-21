@@ -62,7 +62,7 @@ class KitTests(unittest.TestCase):
     def test_database_cannot_mix_configurations(self):
         self.store.put([("room", "temperature", 10, 20)])
         self.config["interval_seconds"] = 60
-        with self.assertRaisesRegex(ValueError, "Configuration différente"):
+        with self.assertRaisesRegex(ValueError, "Configuration differs"):
             Store(self.db, self.config)
         self.assertEqual(len(self.store.latest()), 1)
 
@@ -91,7 +91,7 @@ class KitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CRC"):
             read_w1(ident, self.root)
         file.write_text("aa bb : crc=00 YES\naa bb t=126000\n")
-        with self.assertRaisesRegex(ValueError, "hors plage"):
+        with self.assertRaisesRegex(ValueError, "outside DS18B20 range"):
             read_w1(ident, self.root)
         with self.assertRaises(ValueError):
             read_w1("../escape", self.root)

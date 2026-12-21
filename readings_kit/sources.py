@@ -14,24 +14,24 @@ W1_ROOT = Path("/sys/bus/w1/devices")
 
 def keys(obj, required, optional=()):
     if not isinstance(obj, dict) or set(required) - obj.keys() or obj.keys() - set(required) - set(optional):
-        raise ValueError(f"Champs attendus : {', '.join(required)}")
+        raise ValueError(f"Expected fields : {', '.join(required)}")
 
 
 def identifier(value):
     if not isinstance(value, str) or not ID.fullmatch(value):
-        raise ValueError("Identifiant invalide (a-z, 0-9, _ ou -, 32 caractères max.)")
+        raise ValueError("Invalid ID (a-z, 0-9, _ or -, max. 32 characters)")
     return value
 
 
 def number(value):
     if type(value) not in (int, float) or not math.isfinite(value):
-        raise ValueError("Nombre fini attendu")
+        raise ValueError("Expected a finite number")
     return value
 
 
 def label(value):
     if not isinstance(value, str) or not value.strip() or len(value) > 100:
-        raise ValueError("Libellé invalide")
+        raise ValueError("Invalid label")
     return value
 
 
@@ -41,46 +41,50 @@ def load_config(path):
     keys(config, ("interval_seconds", "devices"))
     interval = config["interval_seconds"]
     if type(interval) is not int or not 5 <= interval <= 3600:
-        raise ValueError("Intervalle attendu entre 5 et 3600 secondes")
+        raise ValueError("Interval must be between 5 and 3600 seconds")
     devices = config["devices"]
     if not isinstance(devices, list) or not 1 <= len(devices) <= 32:
-        raise ValueError("Prévoir 1 à 32 appareils")
+        raise ValueError("Configure 1 to 32 devices")
     seen = set()
     for device in devices:
-        keys(device, ("id", "label", "source", "metrics"), ("sensor_id",))
+        keys(device, ("id", "label", "source", "metrics"), ("sensor_id", "label_en"))
         ident = identifier(device["id"])
         if ident in seen:
-            raise ValueError("Appareil en double")
+            raise ValueError("Duplicate device")
         seen.add(ident)
         label(device["label"])
+        if "label_en" in device:
+            label(device["label_en"])
         source = device["source"]
         if source not in ("simulated", "w1"):
-            raise ValueError("Source inconnue")
+            raise ValueError("Unknown source")
         if source == "w1":
             if not isinstance(device.get("sensor_id"), str) or not W1_ID.fullmatch(device["sensor_id"]):
-                raise ValueError("Identifiant DS18B20 invalide")
+                raise ValueError("Invalid DS18B20 ID")
         elif "sensor_id" in device:
-            raise ValueError("sensor_id réservé à w1")
+            raise ValueError("sensor_id is reserved for w1")
         metrics = device["metrics"]
         if not isinstance(metrics, list) or not 1 <= len(metrics) <= 16:
-            raise ValueError("Prévoir 1 à 16 mesures par appareil")
+            raise ValueError("Configure 1 to 16 measurements per device")
         if source == "w1" and len(metrics) != 1:
-            raise ValueError("Une seule température par sonde w1")
+            raise ValueError("Only one temperature per w1 probe")
         names = set()
         for metric in metrics:
             extra = ("low", "high", "period_seconds") if source == "simulated" else ()
-            keys(metric, ("id", "label", "unit") + extra)
+            keys(metric, ("id", "label", "unit") + extra, ("label_en",))
             ident = identifier(metric["id"])
             if ident in names:
-                raise ValueError("Mesure en double")
+                raise ValueError("Duplicate measurement")
             names.add(ident)
             label(metric["label"])
+            if "label_en" in metric:
+                label(metric["label_en"])
             label(metric["unit"])
             if source == "simulated":
                 if number(metric["low"]) >= number(metric["high"]) or number(metric["period_seconds"]) < 5:
-                    raise ValueError("Plage ou période simulée invalide")
+                    raise ValueError("Invalid simulated range or period")
             elif metric["unit"] != "°C":
-                raise ValueError("La sonde w1 fournit des degrés Celsius")
+                raise ValueError("The w1 probe reports degrees Celsius")
     return config
 
 
@@ -99,16 +103,16 @@ def simulated(metric, timestamp):
 
 def read_w1(sensor_id, root=W1_ROOT):
     if not W1_ID.fullmatch(sensor_id):
-        raise ValueError("Identifiant DS18B20 invalide")
+        raise ValueError("Invalid DS18B20 ID")
     lines = (root / sensor_id / "w1_slave").read_text(encoding="ascii").splitlines()
     if len(lines) != 2 or not lines[0].rstrip().endswith("YES"):
-        raise ValueError("CRC 1-Wire invalide")
+        raise ValueError("Invalid 1-Wire CRC")
     match = re.search(r"(?:^|\s)t=(-?\d+)\s*$", lines[1])
     if not match:
-        raise ValueError("Température 1-Wire absente")
+        raise ValueError("Missing 1-Wire temperature")
     value = int(match[1]) / 1000
     if not -55 <= value <= 125:
-        raise ValueError("Température hors plage DS18B20")
+        raise ValueError("Temperature outside DS18B20 range")
     return value
 
 

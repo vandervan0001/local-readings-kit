@@ -12,19 +12,23 @@
     <div class="shell brand">
       <span class="mark" aria-hidden="true">⌁</span>
       <span>Local Readings Kit</span>
-      <span class="local">Sur cet ordinateur</span>
+      <span class="local" data-i18n="local">Sur cet ordinateur</span>
+      <select id="language" aria-label="Language / Langue">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+      </select>
     </div>
   </header>
   <main class="shell">
     <section class="intro">
-      <p class="eyebrow">TABLEAU DE BORD</p>
-      <h1>Relevés locaux</h1>
-      <p>Dernières mesures et historique des appareils configurés.</p>
+      <p class="eyebrow" data-i18n="dashboard">TABLEAU DE BORD</p>
+      <h1 data-i18n="readings">Relevés locaux</h1>
+      <p data-i18n="intro">Dernières mesures et historique des appareils configurés.</p>
     </section>
     <div id="notice" class="notice" role="status">Chargement des relevés…</div>
     <section aria-labelledby="latest-title">
       <div class="section-head">
-        <h2 id="latest-title">Dernières valeurs</h2>
+        <h2 id="latest-title" data-i18n="latest">Dernières valeurs</h2>
         <span id="updated" class="muted"></span>
       </div>
       <div id="cards" class="cards"></div>
@@ -32,40 +36,40 @@
     <section class="panel" aria-labelledby="history-title">
       <div class="section-head">
         <div>
-          <p class="eyebrow">HISTORIQUE</p>
-          <h2 id="history-title">Courbe des mesures</h2>
+          <p class="eyebrow" data-i18n="history">HISTORIQUE</p>
+          <h2 id="history-title" data-i18n="chart">Courbe des mesures</h2>
         </div>
-        <a id="export" class="button" href="#">Exporter en CSV</a>
+        <a id="export" class="button" href="#" data-i18n="export">Exporter en CSV</a>
       </div>
       <div class="controls">
-        <label>Appareil<select id="device"></select></label>
-        <label>Mesure<select id="metric"></select></label>
-        <label>Période
+        <label><span data-i18n="device">Appareil</span><select id="device"></select></label>
+        <label><span data-i18n="metric">Mesure</span><select id="metric"></select></label>
+        <label><span data-i18n="period">Période</span>
           <select id="period">
-            <option value="3600">1 heure</option>
-            <option value="21600" selected>6 heures</option>
-            <option value="86400">24 heures</option>
-            <option value="604800">7 jours</option>
-            <option value="custom">Personnalisée</option>
+            <option value="3600" data-i18n="hour">1 heure</option>
+            <option value="21600" selected data-i18n="hours6">6 heures</option>
+            <option value="86400" data-i18n="hours24">24 heures</option>
+            <option value="604800" data-i18n="days7">7 jours</option>
+            <option value="custom" data-i18n="custom">Personnalisée</option>
           </select>
         </label>
       </div>
       <form id="custom" hidden>
-        <label>Début<input id="start" type="datetime-local" required></label>
-        <label>Fin exclue<input id="end" type="datetime-local" required></label>
-        <button type="submit">Afficher</button>
+        <label><span data-i18n="start">Début</span><input id="start" type="datetime-local" required></label>
+        <label><span data-i18n="end">Fin exclue</span><input id="end" type="datetime-local" required></label>
+        <button type="submit" data-i18n="show">Afficher</button>
       </form>
       <p id="chart-note" class="muted" aria-live="polite"></p>
       <div id="chart" class="chart"></div>
       <details>
-        <summary>Voir les points affichés</summary>
+        <summary data-i18n="points">Voir les points affichés</summary>
         <div class="table-wrap">
-          <table><thead><tr><th>Heure locale</th><th>Valeur</th><th>Relevés</th></tr></thead>
+          <table><thead><tr><th data-i18n="time">Heure locale</th><th data-i18n="value">Valeur</th><th data-i18n="count">Relevés</th></tr></thead>
             <tbody id="points"></tbody></table>
         </div>
       </details>
     </section>
-    <footer>Les heures affichées sont celles du navigateur. Le CSV utilise UTC.</footer>
+    <footer data-i18n="footer">Les heures affichées sont celles du navigateur. Le CSV utilise UTC.</footer>
   </main>
 </body>
 </html>

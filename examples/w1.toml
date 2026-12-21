@@ -3,6 +3,7 @@ interval_seconds = 30
 [[devices]]
 id = "probe"
 label = "Sonde locale"
+label_en = "Local probe"
 source = "w1"
 # Replace with the directory name reported by Linux.
 sensor_id = "28-000000000000"
@@ -10,4 +11,5 @@ sensor_id = "28-000000000000"
 [[devices.metrics]]
 id = "temperature"
 label = "Température"
+label_en = "Temperature"
 unit = "°C"
