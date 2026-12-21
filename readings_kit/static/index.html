@@ -39,7 +39,7 @@
           <p class="eyebrow" data-i18n="history">HISTORIQUE</p>
           <h2 id="history-title" data-i18n="chart">Courbe des mesures</h2>
         </div>
-        <a id="export" class="button" href="#" data-i18n="export">Exporter en CSV</a>
+        <a id="export" class="button" aria-disabled="true" data-i18n="export">Exporter en CSV</a>
       </div>
       <div class="controls">
         <label><span data-i18n="device">Appareil</span><select id="device"></select></label>
@@ -59,9 +59,10 @@
         <label><span data-i18n="end">Fin exclue</span><input id="end" type="datetime-local" required></label>
         <button type="submit" data-i18n="show">Afficher</button>
       </form>
+      <p id="series"></p>
       <p id="chart-note" class="muted" aria-live="polite"></p>
       <div id="chart" class="chart"></div>
-      <details>
+      <details id="point-table" hidden>
         <summary data-i18n="points">Voir les points affichés</summary>
         <div class="table-wrap">
           <table><thead><tr><th data-i18n="time">Heure locale</th><th data-i18n="value">Valeur</th><th data-i18n="count">Relevés</th></tr></thead>

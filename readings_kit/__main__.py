@@ -17,14 +17,16 @@ DEMO = Path(__file__).with_name("demo.toml")
 def cycle(store, config, health):
     timestamp = int(time.time())
     rows, errors = collect(config, timestamp)
-    store.put(rows)
+    saved = store.put(rows)
     health.update(timestamp, errors)
     for error in errors:
         print(error, file=sys.stderr, flush=True)
-    return len(rows), errors
+    return saved, errors
 
 
 def run(config, db, port, demo=False):
+    if demo and any(device["source"] != "simulated" for device in config["devices"]):
+        raise ValueError("Demo history requires simulated devices only.")
     store = Store(db, config)
     if demo and store.empty():
         interval = config["interval_seconds"]
@@ -46,7 +48,7 @@ def run(config, db, port, demo=False):
                 cycle(store, config, health)
             except (OSError, sqlite3.Error, ValueError) as exc:
                 health.update(int(time.time()), [str(exc)])
-                print(f"Collection : {exc}", file=sys.stderr, flush=True)
+                print(f"Collection failed. {exc}", file=sys.stderr, flush=True)
             stop.wait(config["interval_seconds"])
 
     thread = Thread(target=worker, name="collector")
@@ -85,21 +87,21 @@ def main():
     try:
         if args.command == "backup":
             copy_database(args.db, args.output)
-            print(f"Backup created : {args.output}")
+            print(f"Backup saved to {args.output}")
         elif args.command == "restore":
             copy_database(args.input, args.db)
-            print(f"Database restored : {args.db}")
+            print(f"Database restored to {args.db}")
         else:
             config = load_config(DEMO if args.command == "demo" else args.config)
             if args.command == "collect":
                 count, errors = cycle(Store(args.db, config), config, Health())
-                print(f"{count} reading(s) saved")
+                print(f"Saved {count} new reading" + ("" if count == 1 else "s"))
                 return 1 if errors else 0
             if not 0 <= args.port <= 65535:
                 raise ValueError("Invalid port")
             run(config, args.db, args.port, args.command == "demo")
     except (OSError, ValueError, sqlite3.Error) as exc:
-        print(f"Error : {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 0
 

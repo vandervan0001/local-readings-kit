@@ -49,6 +49,7 @@ def validate(db):
 class Store:
     def __init__(self, path, config):
         self.path = Path(path).resolve()
+        self.expected = fingerprint(config)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(self.path, os.O_CREAT | os.O_RDWR, 0o600)
         os.close(fd)
@@ -66,13 +67,23 @@ class Store:
                     db.execute(LATEST_TRIGGER)
                     db.execute(f"PRAGMA application_id={APP_ID}")
                     db.execute(f"PRAGMA user_version={VERSION}")
-                    db.execute("INSERT INTO installation VALUES (1, ?)", (fingerprint(config),))
+                    db.execute("INSERT INTO installation VALUES (1, ?)", (self.expected,))
                 else:
                     validate(db)
-                stored = db.execute("SELECT fingerprint FROM installation WHERE id=1").fetchone()[0]
-                if stored != fingerprint(config):
-                    raise ValueError("Configuration differs. Choose a new database.")
+                self._check_config(db)
             db.execute("PRAGMA journal_mode=WAL")
+
+    def _check_config(self, db):
+        stored = db.execute("SELECT fingerprint FROM installation WHERE id=1").fetchone()
+        if stored != (self.expected,):
+            raise ValueError("Configuration differs. Choose a new database.")
+
+    @contextmanager
+    def _open(self, mode="ro"):
+        # Each operation reopens the path. A replacement must match this installation.
+        with closing(connect(self.path, mode)) as db, db:
+            self._check_config(db)
+            yield db
 
     def put(self, rows):
         checked = []
@@ -80,22 +91,25 @@ class Store:
             if type(ts) is not int or not 0 <= ts <= 253402300799:
                 raise ValueError("Invalid timestamp")
             checked.append((device, metric, ts, number(value)))
-        with closing(connect(self.path, "rw")) as db, db:
-            # A repeated timestamp keeps the first observation.
-            db.executemany("INSERT OR IGNORE INTO readings VALUES (?, ?, ?, ?)", checked)
+        with self._open("rw") as db:
+            cursor = db.executemany("""
+                INSERT INTO readings VALUES (?, ?, ?, ?)
+                ON CONFLICT(device, metric, ts) DO NOTHING
+            """, checked)
+            return cursor.rowcount
 
     def empty(self):
-        with closing(connect(self.path)) as db:
+        with self._open() as db:
             return db.execute("SELECT 1 FROM readings LIMIT 1").fetchone() is None
 
     def latest(self):
-        with closing(connect(self.path)) as db:
+        with self._open() as db:
             rows = db.execute("SELECT device, metric, ts, value FROM latest ORDER BY device, metric").fetchall()
         return [dict(zip(("device", "metric", "ts", "value"), row)) for row in rows]
 
     def history(self, device, metric, start, end, max_points=1200):
         width = max(1, (end - start + max_points - 1) // max_points)
-        with closing(connect(self.path)) as db:
+        with self._open() as db:
             rows = db.execute("""
                 SELECT MIN(ts), AVG(value), COUNT(*) FROM readings
                 WHERE device=? AND metric=? AND ts>=? AND ts<?
@@ -107,7 +121,7 @@ class Store:
 
     @contextmanager
     def export(self, device, metric, start, end):
-        with closing(connect(self.path)) as db:
+        with self._open() as db:
             yield db.execute("""
                 SELECT device, metric, ts, value FROM readings
                 WHERE device=? AND metric=? AND ts>=? AND ts<? ORDER BY ts
@@ -117,8 +131,8 @@ class Store:
 def copy_database(source, destination):
     """Copy a live SQLite snapshot to a new file. Never replace a destination."""
     source, destination = Path(source).resolve(), Path(destination).absolute()
-    if destination.exists() or destination.is_symlink():
-        raise FileExistsError("Destination already exists")
+    if any(os.path.lexists(str(destination) + suffix) for suffix in ("", "-wal", "-shm", "-journal")):
+        raise FileExistsError("Destination or its SQLite journal already exists")
     if not destination.parent.is_dir():
         raise FileNotFoundError("Destination directory must exist")
     fd, temporary = tempfile.mkstemp(prefix=".snapshot-", dir=destination.parent)
@@ -127,6 +141,9 @@ def copy_database(source, destination):
         with closing(connect(source)) as src, closing(sqlite3.connect(temporary)) as dst:
             validate(src)
             src.backup(dst)
+            # Make a standalone file even when live collection uses WAL.
+            if dst.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
+                raise ValueError("Cannot create a standalone snapshot")
             validate(dst)
             if dst.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError("Integrity check failed")

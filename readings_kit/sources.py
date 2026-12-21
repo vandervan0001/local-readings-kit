@@ -10,11 +10,12 @@ import tomllib
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}\Z")
 W1_ID = re.compile(r"28-[0-9a-f]{12}\Z")
 W1_ROOT = Path("/sys/bus/w1/devices")
+W1_BYTES = r"(?:[0-9a-fA-F]{2}\s+){9}"
 
 
 def keys(obj, required, optional=()):
     if not isinstance(obj, dict) or set(required) - obj.keys() or obj.keys() - set(required) - set(optional):
-        raise ValueError(f"Expected fields : {', '.join(required)}")
+        raise ValueError(f"Expected fields: {', '.join(required)}")
 
 
 def identifier(value):
@@ -24,7 +25,13 @@ def identifier(value):
 
 
 def number(value):
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if type(value) not in (int, float):
+        raise ValueError("Expected a finite number")
+    try:
+        value = float(value)
+    except OverflowError as exc:
+        raise ValueError("Number too large") from exc
+    if not math.isfinite(value):
         raise ValueError("Expected a finite number")
     return value
 
@@ -105,9 +112,9 @@ def read_w1(sensor_id, root=W1_ROOT):
     if not W1_ID.fullmatch(sensor_id):
         raise ValueError("Invalid DS18B20 ID")
     lines = (root / sensor_id / "w1_slave").read_text(encoding="ascii").splitlines()
-    if len(lines) != 2 or not lines[0].rstrip().endswith("YES"):
+    if len(lines) != 2 or not re.fullmatch(W1_BYTES + r":\s*crc=[a-fA-F0-9]{2}\s+YES\s*", lines[0]):
         raise ValueError("Invalid 1-Wire CRC")
-    match = re.search(r"(?:^|\s)t=(-?\d+)\s*$", lines[1])
+    match = re.fullmatch(W1_BYTES + r"t=(-?\d{1,6})\s*", lines[1])
     if not match:
         raise ValueError("Missing 1-Wire temperature")
     value = int(match[1]) / 1000
@@ -125,5 +132,5 @@ def collect(config, timestamp):
                          else read_w1(device["sensor_id"]))
                 rows.append((device["id"], metric["id"], timestamp, number(value)))
         except (OSError, ValueError, UnicodeError) as exc:
-            errors.append(f'{device["id"]} : {exc}')
+            errors.append(f'{device["id"]}: {exc}')
     return rows, errors

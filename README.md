@@ -2,34 +2,31 @@
 
 [English guide](README.en.md)
 
-Un petit tableau de bord de relevés sur votre ordinateur. Python et SQLite suffisent. Aucun compte, service distant ou abonnement n’est nécessaire.
+Affichez la température et l’humidité dans votre navigateur. Les relevés restent sur votre ordinateur dans une base SQLite. La démo fonctionne sans sonde, sans compte et sans paquet Python supplémentaire.
 
 ## Démarrer la démonstration
 
-Prérequis sur Linux ou macOS
+Sur Linux ou macOS, utilisez Python 3.11 ou plus récent avec SQLite. Sous Debian ou Ubuntu, installez au besoin `git` et `python3` avec `sudo apt install git python3`. Sur macOS, [python.org](https://www.python.org/downloads/) fournit un installateur.
 
-- Python 3.11 ou plus récent, avec SQLite.
-- Git pour cloner le dépôt.
-
-Sur Debian ou Ubuntu, `sudo apt install git python3` installe les prérequis. Sur macOS, installez Python depuis [python.org](https://www.python.org/downloads/) si nécessaire.
-
-Sur la page GitHub du dépôt, copiez l’URL proposée par **Code**. Remplacez `URL_DU_DEPOT` ci-dessous par cette URL.
+[Téléchargez le ZIP](https://github.com/vandervan0001/local-readings-kit/archive/refs/heads/main.zip), décompressez-le et ouvrez un terminal dans le dossier qui contient ce README. Avec Git, vous pouvez aussi cloner le dépôt.
 
 ```sh
-git clone URL_DU_DEPOT local-readings-kit
+git clone https://github.com/vandervan0001/local-readings-kit.git
 cd local-readings-kit
 ```
 
-Depuis le dossier du dépôt cloné, lancez
+Vérifiez la version de Python, puis démarrez la démo.
 
 ```sh
 python3 --version
 python3 -m readings_kit demo
 ```
 
-Ouvrez [http://127.0.0.1:8765](http://127.0.0.1:8765). La première exécution crée une base fictive avec six heures de relevés. De nouvelles valeurs arrivent toutes les 30 secondes. Aucun matériel n’est nécessaire. Arrêtez le programme avec Ctrl+C.
+Ouvrez [http://127.0.0.1:8765](http://127.0.0.1:8765) sur le même ordinateur. Vous devriez voir trois cartes et six heures de relevés fictifs. La démo ajoute des valeurs toutes les 30 secondes. Gardez le terminal ouvert. Pour arrêter la collecte, appuyez sur Ctrl+C.
 
-Pour changer de port ou conserver une autre base
+![Trois valeurs simulées et six heures de température](docs/demo-fr.png)
+
+Si le port est occupé, utilisez par exemple le port 8766 et ouvrez l’adresse indiquée dans le terminal.
 
 ```sh
 python3 -m readings_kit demo --port 8766 --db data/autre-demo.sqlite3
@@ -37,18 +34,19 @@ python3 -m readings_kit demo --port 8766 --db data/autre-demo.sqlite3
 
 ## Utiliser le tableau de bord
 
-Les cartes indiquent la dernière valeur et son heure. Une mesure est marquée périmée après trois intervalles sans nouveau relevé. Une mesure jamais reçue est marquée absente. Une erreur de collecte apparaît au-dessus des cartes.
+Chaque carte affiche la source, la dernière valeur et son heure. **Absent** signifie qu’aucune valeur n’a été reçue. **Périmé** signale que plus de trois intervalles se sont écoulés sans nouvelle valeur. **Hors ligne** indique que le navigateur ne peut plus vérifier les relevés. La page réessaie automatiquement toutes les dix secondes.
 
 Le sélecteur en haut de page permet de passer en anglais. Le lien `/?lang=en` ouvre directement cette version. Les libellés personnalisés peuvent fournir un champ facultatif `label_en`.
 
-Choisissez un appareil, une mesure et une période. La période personnalisée accepte au plus 31 jours. Le graphique utilise des moyennes par tranche lorsque la période contient beaucoup de points. Le tableau dépliable donne les points affichés. Le CSV contient les relevés bruts de la sélection, avec des dates UTC et une borne de fin exclue. Les heures à l’écran suivent le fuseau du navigateur.
+Choisissez un appareil, une mesure et une période de 31 jours maximum. Le graphique regroupe les relevés en moyennes si nécessaire. Le tableau dépliable détaille les points affichés. **Exporter en CSV** télécharge les relevés bruts de la sélection, début inclus et fin exclue. Les heures à l’écran suivent le fuseau du navigateur. Le CSV indique l’heure UTC, la source (`simulated` ou `w1`) et l’unité.
 
 ## Configurer un appareil
 
-La démonstration utilise `readings_kit/demo.toml`. Copiez ce fichier pour créer votre propre configuration fictive, puis modifiez les identifiants, libellés, unités et plages. Chaque appareil possède une liste de mesures. Les identifiants utilisent des minuscules, chiffres, tirets ou underscores, avec 32 caractères maximum.
+Arrêtez la démo. Copiez sa configuration, puis ouvrez `mon-appareil.toml` dans un éditeur de texte avant de lancer `serve`. Pour simuler une autre pièce, changez `label`, `label_en` et les limites `low` et `high` de sa température. `interval_seconds` règle le délai entre deux collectes, de 5 à 3 600 secondes. Les identifiants commencent par une lettre minuscule ou un chiffre et acceptent aussi `-` et `_` après le premier caractère, sur 32 caractères maximum.
 
 ```sh
 cp readings_kit/demo.toml mon-appareil.toml
+# Modifiez mon-appareil.toml et enregistrez-le.
 python3 -m readings_kit serve --config mon-appareil.toml --db data/mon-appareil.sqlite3
 ```
 
@@ -65,16 +63,26 @@ La commande `collect` effectue une seule lecture et termine avec un code d’err
 
 ## Sauvegarder et restaurer
 
-La sauvegarde utilise l’API SQLite et peut être faite pendant la collecte. Choisissez un nom de fichier qui n’existe pas encore.
+Vous pouvez sauvegarder pendant la collecte depuis un deuxième terminal ouvert dans le même dossier. Essayez d’abord avec la démo. Chaque destination doit être nouvelle.
 
 ```sh
-mkdir -p backups
+mkdir -p backups data
+python3 -m readings_kit backup --db data/demo.sqlite3 --output backups/demo-001.sqlite3
+python3 -m readings_kit restore --input backups/demo-001.sqlite3 --db data/demo-restauree.sqlite3
+python3 -m readings_kit demo --db data/demo-restauree.sqlite3 --port 8766
+```
+
+Ouvrez [la copie restaurée](http://127.0.0.1:8766) et vérifiez que la courbe contient les relevés précédents. La démo ajoute ensuite de nouveaux points. Arrêtez-la avec Ctrl+C.
+
+Pour une sonde, sauvegardez `data/sonde.sqlite3` et conservez aussi `ma-sonde.toml`. Restaurez dans un nouveau fichier et arrêtez l’ancienne instance avant de reprendre la collecte.
+
+```sh
 python3 -m readings_kit backup --db data/sonde.sqlite3 --output backups/sonde-001.sqlite3
 python3 -m readings_kit restore --input backups/sonde-001.sqlite3 --db data/sonde-restauree.sqlite3
 python3 -m readings_kit serve --config ma-sonde.toml --db data/sonde-restauree.sqlite3
 ```
 
-La restauration vérifie l’intégrité SQLite et crée une nouvelle base. Elle refuse d’écraser un fichier. Conservez aussi la configuration correspondante. Pour reprendre la collecte sur la base restaurée, arrêtez d’abord l’ancienne instance. Protégez les sauvegardes et stockez-en une copie sur un autre support. Le système de fichiers de destination doit accepter les liens physiques. Sinon, créez la sauvegarde en local puis copiez le fichier terminé sur le support.
+La sauvegarde et la restauration vérifient l’intégrité SQLite et refusent d’écraser un fichier. Créez la sauvegarde sur un système de fichiers qui accepte les liens physiques. Copiez ensuite le fichier terminé et sa configuration sur un autre support protégé.
 
 ## Dépannage
 
@@ -99,4 +107,4 @@ Le kit ne gère pas encore le démarrage automatique, la rotation des données o
 python3 -m unittest discover -s tests -v
 ```
 
-Le code et les fichiers graphiques sont originaux. La licence MIT est proposée dans `LICENSE`. Voir [le registre des droits](docs/droits.md) avant publication.
+Les [tests navigateur](KB.md#browser-tests) sont facultatifs. Le kit est publié sous [licence MIT](LICENSE). Voir [les droits et dépendances](docs/droits.md).

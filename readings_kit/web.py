@@ -6,8 +6,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 from pathlib import Path
+import sqlite3
 from threading import Lock
 import time
+from uuid import uuid4
 from urllib.parse import parse_qs, urlsplit
 
 STATIC = Path(__file__).with_name("static")
@@ -34,7 +36,10 @@ class Health:
 
 
 def make_server(store, config, health, port):
-    pairs = {(d["id"], m["id"]) for d in config["devices"] for m in d["metrics"]}
+    # An old dashboard tab must not export data from a new server on the same port.
+    instance = uuid4().hex
+    pairs = {(d["id"], m["id"]): (d["source"], m["unit"])
+             for d in config["devices"] for m in d["metrics"]}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -78,11 +83,16 @@ def make_server(store, config, health, port):
                     devices = [{"id": d["id"], "label": d["label"], "label_en": d.get("label_en"), "source": d["source"],
                                 "metrics": [{"id": m["id"], "label": m["label"], "label_en": m.get("label_en"), "unit": m["unit"]}
                                             for m in d["metrics"]]} for d in config["devices"]]
-                    self.json(200, {"devices": devices, "interval_seconds": config["interval_seconds"]})
+                    self.json(200, {"devices": devices, "interval_seconds": config["interval_seconds"],
+                                    "instance": instance})
                 elif url.path == "/api/latest":
-                    self.json(200, {"readings": store.latest(), "now": int(time.time()), "health": health.read()})
+                    self.json(200, {"readings": store.latest(), "now": int(time.time()),
+                                    "health": health.read(), "instance": instance})
                 elif url.path in ("/api/history", "/api/export"):
-                    query = parse_qs(url.query, strict_parsing=True, max_num_fields=4)
+                    query = parse_qs(url.query, strict_parsing=True, keep_blank_values=True, max_num_fields=5)
+                    if query.pop("instance", [instance]) != [instance]:
+                        self.json(409, {"error": "Dashboard restarted. Refresh this page."})
+                        return
                     if set(query) != {"device", "metric", "start", "end"} or any(len(v) != 1 for v in query.values()):
                         raise ValueError("Invalid parameters")
                     device, metric = query["device"][0], query["metric"][0]
@@ -93,17 +103,21 @@ def make_server(store, config, health, port):
                     if url.path == "/api/history":
                         self.json(200, {**store.history(device, metric, start, end), "start": start, "end": end})
                     else:
+                        source, unit = pairs[device, metric]
+                        if unit.lstrip().startswith(("=", "+", "-", "@")):
+                            unit = "'" + unit
                         with store.export(device, metric, start, end) as rows:
                             self.headers_for(200, "text/csv; charset=utf-8",
                                              filename=f"{device}-{metric}-{start}-{end}.csv")
                             buf = io.StringIO(newline="")
                             writer = csv.writer(buf)
-                            writer.writerow(("device", "metric", "timestamp_utc", "value"))
+                            writer.writerow(("device", "metric", "timestamp_utc", "value", "source", "unit"))
                             self.wfile.write(buf.getvalue().encode())
                             for d, m, ts, value in rows:
                                 buf.seek(0)
                                 buf.truncate()
-                                writer.writerow((d, m, datetime.fromtimestamp(ts, timezone.utc).isoformat(), value))
+                                writer.writerow((d, m, datetime.fromtimestamp(ts, timezone.utc).isoformat(),
+                                                 value, source, unit))
                                 self.wfile.write(buf.getvalue().encode())
                 else:
                     self.json(404, {"error": "Page not found"})
@@ -111,5 +125,7 @@ def make_server(store, config, health, port):
                 self.json(400, {"error": str(exc)})
             except (BrokenPipeError, ConnectionResetError):
                 pass
+            except sqlite3.Error:
+                self.json(503, {"error": "Database unavailable"})
 
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
