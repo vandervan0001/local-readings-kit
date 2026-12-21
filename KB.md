@@ -26,6 +26,8 @@ node tests/browser.cjs
 
 The test runs the real dashboard on a temporary loopback port and uses simulated data. GitHub Actions also installs Chromium’s Linux system dependencies.
 
+Check the runner image against the pinned Playwright version before changing either. When the default image moved to Ubuntu 26.04, Playwright 1.60 stopped before launching Chromium.
+
 ## Guided setup
 
 Bind a preview to the current configuration and consume it once. A failed second test used to leave the first confirmation valid. Save settings and the first reading together so a failed insert cannot strand a device.
