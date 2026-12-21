@@ -1,0 +1,7 @@
+{
+  "name": "local-readings-browser-tests",
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "1.60.0"
+  }
+}
