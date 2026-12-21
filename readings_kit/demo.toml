@@ -1,0 +1,35 @@
+interval_seconds = 30
+
+[[devices]]
+id = "room"
+label = "Salle de démonstration"
+source = "simulated"
+
+[[devices.metrics]]
+id = "temperature"
+label = "Température"
+unit = "°C"
+low = 19.0
+high = 24.0
+period_seconds = 5400
+
+[[devices.metrics]]
+id = "humidity"
+label = "Humidité relative"
+unit = "%"
+low = 38.0
+high = 58.0
+period_seconds = 7200
+
+[[devices]]
+id = "outside"
+label = "Extérieur fictif"
+source = "simulated"
+
+[[devices.metrics]]
+id = "temperature"
+label = "Température"
+unit = "°C"
+low = 8.0
+high = 16.0
+period_seconds = 10800

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/
+backups/
+mon-appareil.toml
+ma-sonde.toml
+*.sqlite3
+*.sqlite3-*
+.DS_Store
+._*
+test-results/

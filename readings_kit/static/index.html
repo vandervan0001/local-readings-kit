@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Readings Kit</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell brand">
+      <span class="mark" aria-hidden="true">⌁</span>
+      <span>Local Readings Kit</span>
+      <span class="local">Sur cet ordinateur</span>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">TABLEAU DE BORD</p>
+      <h1>Relevés locaux</h1>
+      <p>Dernières mesures et historique des appareils configurés.</p>
+    </section>
+    <div id="notice" class="notice" role="status">Chargement des relevés…</div>
+    <section aria-labelledby="latest-title">
+      <div class="section-head">
+        <h2 id="latest-title">Dernières valeurs</h2>
+        <span id="updated" class="muted"></span>
+      </div>
+      <div id="cards" class="cards"></div>
+    </section>
+    <section class="panel" aria-labelledby="history-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">HISTORIQUE</p>
+          <h2 id="history-title">Courbe des mesures</h2>
+        </div>
+        <a id="export" class="button" href="#">Exporter en CSV</a>
+      </div>
+      <div class="controls">
+        <label>Appareil<select id="device"></select></label>
+        <label>Mesure<select id="metric"></select></label>
+        <label>Période
+          <select id="period">
+            <option value="3600">1 heure</option>
+            <option value="21600" selected>6 heures</option>
+            <option value="86400">24 heures</option>
+            <option value="604800">7 jours</option>
+            <option value="custom">Personnalisée</option>
+          </select>
+        </label>
+      </div>
+      <form id="custom" hidden>
+        <label>Début<input id="start" type="datetime-local" required></label>
+        <label>Fin exclue<input id="end" type="datetime-local" required></label>
+        <button type="submit">Afficher</button>
+      </form>
+      <p id="chart-note" class="muted" aria-live="polite"></p>
+      <div id="chart" class="chart"></div>
+      <details>
+        <summary>Voir les points affichés</summary>
+        <div class="table-wrap">
+          <table><thead><tr><th>Heure locale</th><th>Valeur</th><th>Relevés</th></tr></thead>
+            <tbody id="points"></tbody></table>
+        </div>
+      </details>
+    </section>
+    <footer>Les heures affichées sont celles du navigateur. Le CSV utilise UTC.</footer>
+  </main>
+</body>
+</html>
