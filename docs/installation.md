@@ -10,6 +10,8 @@ Le paquet Mac inclut Python. Sa signature Developer ID a été vérifiée. [Gate
 
 ## Windows x64
 
+L’installateur exige Windows x64 sur Intel ou AMD. Les éditions 32 bits et ARM64 sont exclues. Utilisez un navigateur à jour.
+
 1. Ouvrez `Local-Readings-Kit-0.3.0-windows-x64-setup.exe`. L’installateur n’est pas signé. Si [Windows bloque le fichier](https://learn.microsoft.com/fr-fr/windows/apps/package-and-deploy/smartscreen-reputation), arrêtez l’installation.
 2. Choisissez **Français** et suivez les instructions. L’installation inclut Python et ne nécessite pas de droits administrateur.
 3. Lancez **Local Readings Kit** depuis le raccourci du bureau.
@@ -21,6 +23,21 @@ Utilisez un ordinateur avec une interface graphique et un gestionnaire de paquet
 1. Ouvrez `local-readings-kit_0.3.0_all.deb` avec le gestionnaire de paquets.
 2. Cliquez sur **Installer** et acceptez les dépendances proposées.
 3. Ouvrez **Local Readings Kit** depuis le menu des applications.
+
+## Compatibilité testée
+
+Ces résultats concernent les fichiers de la [version 0.3.0](https://github.com/vandervan0001/local-readings-kit/releases/tag/v0.3.0). Les essais Windows ont utilisé des machines virtuelles x64 et l’installation en mode silencieux.
+
+| Environnement | Vérifications |
+| --- | --- |
+| Windows 10 22H2 x64, Enterprise Evaluation, build 19045 | Installation en compte standard, raccourcis et lancement. Création, enregistrement et affichage d’un relevé simulé dans Chrome for Testing 159.0.8154.112. Empreinte SQLite identique après désinstallation. |
+| Windows 11 24H2 x64, Enterprise LTSC Evaluation, build 26100 | Installation en compte standard, raccourcis, Autotest avec Python embarqué, ouverture de la fenêtre de l’application et réponse HTTP 200 de l’API de configuration. Empreinte SQLite identique après désinstallation. [Journal GitHub Actions](https://github.com/vandervan0001/local-readings-kit/actions/runs/50794083354/job/156751381105) |
+| Windows Server 2025 x64 | Installation, raccourcis, autotest de l’application et conservation de la base lors de la désinstallation. [Journal GitHub Actions](https://github.com/vandervan0001/local-readings-kit/actions/runs/50762317963/job/156644487965) |
+| Ubuntu 24.04 x64 | Paquet `.deb` installé avec APT. Autotest graphique sous Xvfb et désinstallation vérifiés. [Journal GitHub Actions](https://github.com/vandervan0001/local-readings-kit/actions/runs/50762317963/job/156644487909) |
+
+Utilisez un navigateur à jour. Avec Edge 92, l’assistant n’a pas pu charger la configuration lors de l’essai Windows 10. SmartScreen et le parcours complet par double-clic restent à tester. L’affichage dans le navigateur sous Windows 11 reste à vérifier.
+
+Le guide couvre Debian 12 ou plus récent. Le `.deb` a été testé sur Ubuntu 24.04. Aucun essai physique n’a été réalisé sur mini-PC ou Raspberry Pi. La [fiche matériel](materiel.md) précise les vérifications réalisées pour chaque source.
 
 ## Afficher une première mesure
 

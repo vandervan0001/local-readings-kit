@@ -14,7 +14,7 @@ Téléchargez [l’installateur de votre système](https://github.com/vandervan0
 
 Ouvrez **Local Readings Kit**. Le navigateur affiche l’assistant. Choisissez **Simulation** puis **Continuer**, **Tester la lecture** et **Enregistrer**. Gardez la petite fenêtre du kit ouverte pour collecter les mesures.
 
-[Guide d’installation graphique et dossiers de données](docs/installation.md)
+[Guide d’installation](docs/installation.md) · [Compatibilité testée](docs/installation.md#compatibilité-testée) · [Historique des versions](CHANGELOG.md)
 
 ## Démarrage manuel à partir des sources
 
