@@ -18,19 +18,19 @@ ssh utilisateur@ADRESSE_DU_SERVEUR
 
 ## 2. Lancer l’installation guidée
 
-Sur le serveur, collez ces commandes. Elles téléchargent les sources sur GitHub et lancent l’installateur.
+Sur le serveur, collez ces commandes. Elles téléchargent les sources sur GitHub et lancent l’installateur. Elles ciblent la préversion serveur.
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y git ca-certificates
-git clone --depth 1 https://github.com/vandervan0001/local-readings-kit.git
+git clone --depth 1 --branch v0.4.0-server.1 https://github.com/vandervan0001/local-readings-kit.git
 cd local-readings-kit
 sudo bash packaging/server/install.sh --lang fr
 ```
 
 Choisissez l’accès au tableau de bord puis donnez-lui un nom et créez son compte administrateur. Choisissez un mot de passe unique de 16 caractères minimum. Ce sont les identifiants de votre navigateur. Ils sont distincts du compte SSH et des mots de passe éventuels des capteurs.
 
-Pour le stockage, validez `/var/lib/local-readings-kit` si le disque système vous convient. Pour utiliser un SSD séparé, rattachez-le au serveur et montez-le dans Linux au préalable. L’installateur affiche les disques et les montages vus par Linux. Sur un VPS, le disque peut être virtuel. Indiquez un chemin sans espaces dont le dossier parent existe déjà. Si votre SSD est monté sur `/mnt/mesures`, saisissez par exemple `/mnt/mesures/local-readings-kit`. Le volume doit être monté au démarrage. S’il manque, le service refuse de démarrer.
+Pour le stockage, validez `/var/lib/local-readings-kit` si le disque système vous convient. Pour utiliser un SSD séparé, rattachez-le au serveur et montez-le dans Linux au préalable. L’installateur affiche les disques et les montages vus par Linux. Sur un VPS, le disque peut être virtuel. Indiquez un chemin sans espaces dont le dossier parent existe déjà. Si votre SSD est monté sur `/mnt/mesures`, saisissez par exemple `/mnt/mesures/local-readings-kit`. Configurez un montage persistant, par exemple dans `/etc/fstab`. Le volume doit être disponible quand systemd lance le kit. Si le montage arrive plus tard, lancez `sudo systemctl start local-readings-kit` une fois le volume disponible.
 
 | Accès | Quand le choisir |
 | --- | --- |

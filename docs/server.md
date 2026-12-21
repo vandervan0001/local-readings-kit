@@ -18,19 +18,19 @@ On your first connection, if SSH displays a fingerprint, compare it with the fin
 
 ## 2. Run the guided installer
 
-On the server, paste these commands. They download the source from GitHub and start the installer.
+On the server, paste these commands. They download the source from GitHub and start the installer. They select the server preview.
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y git ca-certificates
-git clone --depth 1 https://github.com/vandervan0001/local-readings-kit.git
+git clone --depth 1 --branch v0.4.0-server.1 https://github.com/vandervan0001/local-readings-kit.git
 cd local-readings-kit
 sudo bash packaging/server/install.sh --lang en
 ```
 
 Choose how you want to reach the dashboard, give the dashboard a name, then choose one administrator username and password. Use a unique password of at least 16 characters. You’ll enter these in your browser. Your SSH account and any device passwords are separate.
 
-Accept `/var/lib/local-readings-kit` to store readings on the system disk. To use a separate SSD, attach it to the server and mount it in Linux first. The installer lists disks and mount points as seen by Linux. A VPS may report a virtual device. Enter a dedicated path without spaces, where the parent folder already exists. If your SSD is mounted at `/mnt/readings`, for example, enter `/mnt/readings/local-readings-kit`. Make sure the disk mounts at boot. The service refuses to start if that mount is missing.
+Accept `/var/lib/local-readings-kit` to store readings on the system disk. To use a separate SSD, attach it to the server and mount it in Linux first. The installer lists disks and mount points as seen by Linux. A VPS may report a virtual device. Enter a dedicated path without spaces, where the parent folder already exists. If your SSD is mounted at `/mnt/readings`, for example, enter `/mnt/readings/local-readings-kit`. Configure a persistent mount, for example in `/etc/fstab`. The disk must be available when systemd starts the kit. If it mounts later, run `sudo systemctl start local-readings-kit` once the disk is available.
 
 | Access | When to choose it |
 | --- | --- |

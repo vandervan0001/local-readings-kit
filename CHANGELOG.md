@@ -1,6 +1,6 @@
 # Historique des versions / Release history
 
-## À paraître / Unreleased
+## [0.4.0-server.1](https://github.com/vandervan0001/local-readings-kit/releases/tag/v0.4.0-server.1) · Préversion serveur / Server preview
 
 **Français.** Installation guidée sur un VPS Linux. Accès par tunnel SSH ou HTTPS, identifiant web, choix du dossier SQLite et collecte au démarrage. [Guide serveur](docs/serveur.md).
 
