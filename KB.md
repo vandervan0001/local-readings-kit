@@ -33,3 +33,7 @@ Check the runner image against the pinned Playwright version before changing eit
 Bind a preview to the current configuration and consume it once. A failed second test used to leave the first confirmation valid. Save settings and the first reading together so a failed insert cannot strand a device.
 
 Clear credentials and consent when the destination changes. Navigating back from a measurement once kept both fields for a different address. Keep passwords out of settings, URLs, backups and responses.
+
+## Server installer
+
+Caddy 2.6 on Ubuntu 24.04 rejected `caddy adapt --config -` because it read the hyphen as a filename. Use `/dev/stdin` with the Caddyfile adapter to validate the generated configuration on the installed version.

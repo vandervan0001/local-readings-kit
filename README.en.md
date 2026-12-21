@@ -2,7 +2,7 @@
 
 [Guide en français](README.md)
 
-Build a dashboard for temperature, humidity or power consumption in your browser. Readings stay on your computer in a SQLite database. You can get started without hardware, an account or extra Python packages.
+Build a dashboard for temperature, humidity or power consumption in your browser. Readings stay in a SQLite database on the machine running the kit. On your computer, you can get started without hardware, an account or extra Python packages.
 
 ## Install without a terminal
 
@@ -15,6 +15,10 @@ Download the [installer for your system](https://github.com/vandervan0001/local-
 Open **Local Readings Kit**. Your browser opens the wizard. Choose **Simulator**, then **Continue**, **Test reading** and **Save**. Keep the small app window open to collect readings.
 
 [Installation guide](docs/install.md) · [Tested compatibility](docs/install.md#tested-compatibility) · [Release history](CHANGELOG.md)
+
+## Install on a Linux VPS
+
+Run the guided installer over SSH. Choose a data directory, create your web account and open the dashboard in a browser. The server keeps collecting after you close the browser. [Linux server guide](docs/server.md).
 
 ## Manual setup from source
 

@@ -1,5 +1,11 @@
 # Historique des versions / Release history
 
+## À paraître / Unreleased
+
+**Français.** Installation guidée sur un VPS Linux. Accès par tunnel SSH ou HTTPS, identifiant web, choix du dossier SQLite et collecte au démarrage. [Guide serveur](docs/serveur.md).
+
+**English.** Guided installation on a Linux VPS. SSH tunnel or HTTPS access, web credentials, SQLite data directory selection and readings collected after boot. [Server guide](docs/server.md).
+
 ## [0.3.0](https://github.com/vandervan0001/local-readings-kit/releases/tag/v0.3.0) · 2026-12-21
 
 **Français.** Installation graphique avec Python embarqué sous Windows x64 et paquet `.deb` sous Linux. Le dossier de données de l’application contient les réglages et les relevés. Les installations lancées depuis le terminal gardent leur dossier de données.

@@ -2,7 +2,7 @@
 
 [English guide](README.en.md)
 
-Créez un tableau de bord de température, d’humidité ou de consommation électrique dans votre navigateur. Les relevés restent sur votre ordinateur dans une base SQLite. Vous pouvez commencer sans matériel, sans compte et sans installer de paquet Python supplémentaire.
+Créez un tableau de bord de température, d’humidité ou de consommation électrique dans votre navigateur. Les relevés restent dans une base SQLite sur la machine qui exécute le kit. En local, vous pouvez démarrer sans matériel, sans compte et sans installer de paquet Python supplémentaire.
 
 ## Installer sans terminal
 
@@ -15,6 +15,10 @@ Téléchargez [l’installateur de votre système](https://github.com/vandervan0
 Ouvrez **Local Readings Kit**. Le navigateur affiche l’assistant. Choisissez **Simulation** puis **Continuer**, **Tester la lecture** et **Enregistrer**. Gardez la petite fenêtre du kit ouverte pour collecter les mesures.
 
 [Guide d’installation](docs/installation.md) · [Compatibilité testée](docs/installation.md#compatibilité-testée) · [Historique des versions](CHANGELOG.md)
+
+## Installer sur un VPS Linux
+
+L’installateur guidé se lance par SSH. Choisissez un dossier de données, créez votre compte web et ouvrez le tableau de bord dans votre navigateur. Le serveur collecte même lorsque votre navigateur est fermé. [Guide serveur Linux](docs/serveur.md).
 
 ## Démarrage manuel à partir des sources
 

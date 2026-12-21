@@ -40,6 +40,7 @@ const copy = {
   confirmSame: ["Je confirme qu’il s’agit du même appareil et que je suis autorisé à le lire.", "I confirm this is the same device and I have permission to read it."],
   ready: ["Lecture réussie", "Reading received"], verify: ["Vérifiez la valeur avant d’enregistrer. Le test reste valable deux minutes.", "Check the value before saving. The test is valid for two minutes."],
   cadence: ["La collecte se répète toutes les 30 secondes. Gardez le kit ouvert.", "Collection repeats every 30 seconds. Keep the kit running."],
+  serverCadence: ["Le serveur enregistre les relevés toutes les 30 secondes. Vous pouvez fermer cet onglet.", "The server records readings every 30 seconds. You can close this tab."],
   invalid: ["Vérifiez les champs. Maximum 32 appareils et 16 points par appareil.", "Check the fields. You can have up to 32 devices and 16 points per device."],
   auth: ["Vérifiez le mot de passe local de la prise. Si elle est déjà enregistrée, choisissez Reconnecter.", "Check the local plug password. For an existing plug, choose Reconnect."],
   unreachable: ["Connexion impossible. Vérifiez l’IP privée, le port et le réseau de l’appareil.", "Cannot connect. Check the private IP, port and device network."],
@@ -83,6 +84,9 @@ function translate() {
   document.documentElement.lang = lang;
   $("language").value = lang;
   document.querySelectorAll("[data-t]").forEach(n => n.textContent = t(n.dataset.t));
+  const name = setup?.instance_name;
+  if (name) $("installation").textContent = name;
+  document.title = name ? name + " · Local Readings Kit" : "Local Readings Kit";
   $("title").textContent = t(action);
   $("dashboard").href = "/?lang=" + lang;
   $("dashboard").hidden = !setup?.devices.length;
@@ -107,6 +111,8 @@ function show(index) {
   }));
   $("progress").textContent = t("step") + " " + (stage + 1) + " / " + steps.length;
   $("tip").textContent = t(stage && source !== "simulated" ? "tipReal" : "tip");
+  const cadence = document.querySelector('[data-t="cadence"]');
+  if (cadence && setup?.instance_name) cadence.textContent = t("serverCadence");
   const titles = {pick: isNew ? "chooseSource" : "pickExisting", connection: source, point: "pointStep", preview: "ready"};
   const help = {pick: isNew ? "pickHelp" : reconnect ? "same" : "existingHelp",
     connection: network ? "networkHelp" : "deviceHelp", point: source === "simulated" ? "simHelp" : "measureHelp", preview: "verify"};

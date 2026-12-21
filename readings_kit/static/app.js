@@ -75,6 +75,9 @@ function translate() {
   document.documentElement.lang = language;
   el("language").value = language;
   document.querySelectorAll("[data-i18n]").forEach(n => { n.textContent = tr(n.dataset.i18n); });
+  const name = config?.instance_name;
+  if (name) el("installation").textContent = name;
+  document.title = name ? name + " · Local Readings Kit" : "Local Readings Kit";
   if (!config) el("notice").textContent = tr("loadingNow");
 }
 
@@ -298,6 +301,7 @@ async function refresh() {
         return;
       }
       config = current;
+      translate();
       menu();
       options(el("device"), config.devices);
       const params = new URLSearchParams(location.search);

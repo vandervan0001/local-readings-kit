@@ -104,6 +104,28 @@ class SetupTests(unittest.TestCase):
         self.confirm(PLUG)
         self.plug.assert_called_once()
 
+    def test_proxy_origin_works_only_for_configured_host_and_origin(self):
+        server = make_server(self.setup.store, self.setup.config, self.health, 0, self.setup,
+                             origin="https://readings.example.test", instance_name="Workshop VPS")
+        thread = Thread(target=server.serve_forever, args=(0.01,))
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+        self.host, self.port = server.server_address
+        self.assertEqual(self.host, "127.0.0.1")
+
+        headers = {"Host": "readings.example.test", "Origin": "https://readings.example.test"}
+        self.request("/api/setup", expected=403)
+        self.request("/api/setup/test", SIM, expected=403,
+                     headers=dict(headers, Origin="https://elsewhere.example.test"))
+        self.assertEqual(self.request("/api/setup", headers=headers)["instance_name"], "Workshop VPS")
+        preview = self.request("/api/setup/test", SIM, headers=headers)
+        self.request("/api/setup/save", {"ticket": preview["ticket"]}, headers=headers)
+        config = self.request("/api/config", headers=headers)
+        self.assertEqual([point["label"] for point in config["devices"]], ["Room"])
+        self.assertEqual(config["instance_name"], "Workshop VPS")
+
     def test_ticket_expires_and_cannot_be_replayed(self):
         preview = self.request("/api/setup/test", SIM)
         self.assertTrue(self.setup.store.empty())

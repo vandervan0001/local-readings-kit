@@ -10,7 +10,7 @@ import time
 from .setup import Setup
 from .sources import collect, load_config
 from .store import Store, copy_database
-from .web import Health, make_server
+from .web import Health, dashboard_origin, make_server
 
 DEMO = Path(__file__).with_name("demo.toml")
 
@@ -25,7 +25,7 @@ def cycle(store, config, health):
     return saved, errors
 
 
-def run(config, db, port, demo=False, launch=False):
+def run(config, db, port, demo=False, launch=False, *, origin=None, instance_name=None):
     if demo and any(device["source"] != "simulated" for device in config["devices"]):
         raise ValueError("Demo history requires simulated devices only.")
     setup = Setup(db) if config is None else None
@@ -45,7 +45,7 @@ def run(config, db, port, demo=False, launch=False):
         store.put(rows)
     health = Health()
     stop = Event()
-    server = make_server(store, config, health, port, setup)
+    server = make_server(store, config, health, port, setup, origin=origin, instance_name=instance_name)
 
     def worker():
         while not stop.is_set():
@@ -61,7 +61,7 @@ def run(config, db, port, demo=False, launch=False):
 
     thread = Thread(target=worker, name="collector")
     thread.start()
-    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    url = origin + "/" if origin else f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"Dashboard {url}", flush=True)
     try:
         if launch:
@@ -83,6 +83,8 @@ def main():
     setup.add_argument("--db", default="data/installation.sqlite3")
     setup.add_argument("--port", type=int, default=8765)
     setup.add_argument("--open", action="store_true", help="Open the local page in your browser")
+    setup.add_argument("--origin", type=dashboard_origin, help="Allow one exact dashboard origin behind a reverse proxy")
+    setup.add_argument("--instance-name", help="Label shown in the dashboard")
     demo = sub.add_parser("demo", help="Start with simulated data")
     demo.add_argument("--db", default="data/demo.sqlite3")
     demo.add_argument("--port", type=int, default=8765)
@@ -110,7 +112,9 @@ def main():
         elif args.command == "setup":
             if not 0 <= args.port <= 65535:
                 raise ValueError("Invalid port")
-            run(None, args.db, args.port, launch=args.open)
+            if args.origin and args.open:
+                raise ValueError("--open cannot be used behind a reverse proxy")
+            run(None, args.db, args.port, launch=args.open, origin=args.origin, instance_name=args.instance_name)
         else:
             config = load_config(DEMO if args.command == "demo" else args.config)
             if args.command == "collect":

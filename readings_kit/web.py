@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import re
 from pathlib import Path
 from shutil import copyfileobj
 import sqlite3
@@ -26,6 +27,19 @@ FILES = {
     "/setup.css": ("setup.css", "text/css; charset=utf-8"),
 }
 MAX_PERIOD = 31 * 86400
+HOST_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+
+
+def dashboard_origin(value):
+    """Allow one explicit origin for a proxy, without using forwarded headers."""
+    if re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", value):
+        if 1 <= urlsplit(value).port <= 65535:
+            return value
+    if re.fullmatch(rf"https://(?:{HOST_LABEL}\.)+{HOST_LABEL}", value):
+        host = urlsplit(value).hostname
+        if len(host) <= 253 and any(char.isalpha() for char in host.rsplit(".", 1)[1]):
+            return value
+    raise ValueError("Use an HTTPS domain or an HTTP origin on 127.0.0.1 with a port.")
 
 
 class Health:
@@ -42,9 +56,11 @@ class Health:
             return dict(self.value)
 
 
-def make_server(store, initial_config, health, port, setup=None):
+def make_server(store, initial_config, health, port, setup=None, *, origin=None, instance_name=None):
     # An old dashboard tab must not export data from a new server on the same port.
     initial_instance = uuid4().hex
+    proxy_host = urlsplit(dashboard_origin(origin)).netloc if origin else None
+    identity = {"instance_name": instance_name} if instance_name else {}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -94,15 +110,21 @@ def make_server(store, initial_config, health, port, setup=None):
                                  filename=f"{device}-{metric}-{start}-{end}.csv")
                 copyfileobj(buf, self.wfile)
 
-        def local_host(self):
+        def request_origin(self):
+            host = self.headers.get("Host")
+            if proxy_host:
+                return origin if host == proxy_host else None
             actual_port = self.server.server_address[1]
-            return self.headers.get("Host") in (f"127.0.0.1:{actual_port}", f"localhost:{actual_port}")
+            if host in (f"127.0.0.1:{actual_port}", f"localhost:{actual_port}"):
+                return f"http://{host}"
+            return None
 
         def do_POST(self):
             if not setup or self.path not in ("/api/setup/test", "/api/setup/save"):
                 self.json(404, {"error": "unavailable"})
                 return
-            if (not self.local_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]
+            expected_origin = self.request_origin()
+            if (not expected_origin or self.headers.get("Origin") != expected_origin
                     or self.headers.get_content_type() != "application/json"
                     or self.headers.get("Transfer-Encoding")):
                 self.json(403, {"error": "forbidden"})
@@ -135,7 +157,7 @@ def make_server(store, initial_config, health, port, setup=None):
                 self.json(503, {"error": "storage"})
 
         def do_GET(self):
-            if not self.local_host():
+            if not self.request_origin():
                 self.json(403, {"error": "Host rejected"})
                 return
             try:
@@ -151,13 +173,13 @@ def make_server(store, initial_config, health, port, setup=None):
                     self.send_bytes(200, kind, (STATIC / name).read_bytes())
                 elif url.path == "/api/setup" and setup:
                     self.json(200, {"devices": config["devices"], "instance": instance,
-                                    "probes": probe_ids()})
+                                    "probes": probe_ids(), **identity})
                 elif url.path == "/api/config":
                     devices = [{"id": d["id"], "label": d["label"], "label_en": d.get("label_en"), "source": d["source"],
                                 "metrics": [{"id": m["id"], "label": m["label"], "label_en": m.get("label_en"), "unit": m["unit"]}
                                             for m in d["metrics"]]} for d in config["devices"]]
                     self.json(200, {"devices": devices, "interval_seconds": config["interval_seconds"],
-                                    "instance": instance, "guided": bool(setup)})
+                                    "instance": instance, "guided": bool(setup), **identity})
                 elif url.path == "/api/latest":
                     self.json(200, {"readings": store.latest(), "now": int(time.time()),
                                     "health": health.read(), "instance": instance})
