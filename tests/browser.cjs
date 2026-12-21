@@ -149,8 +149,112 @@ async function check(browser) {
   await page.evaluate(() => refresh());
   await page.getByText("Another room · Temperature", {exact: true}).waitFor();
   assert.equal(await page.locator(".badge:not(.warn)").count(), 3);
+  await stop();
+  await start("setup", "--db", path.join(temp, "empty.sqlite3"), "--port", new URL(url).port);
+  await page.evaluate(() => refresh());
+  await page.getByRole("heading", {name: "New device"}).waitFor();
+  await page.close();
   assert.deepEqual(errors, []);
   console.log("Restart with reused device IDs and expired download passed");
+}
+
+async function guided(browser) {
+  await stop();
+  const db = path.join(temp, "installation.sqlite3");
+  const url = await start("setup", "--db", db, "--port", "0");
+  const page = await browser.newPage({viewport: {width: 1240, height: 870}});
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(8000);
+  const screenshot = async name => {
+    if (process.env.SCREENSHOTS) {
+      await page.screenshot({path: path.join(process.env.SCREENSHOTS, name + ".png"), fullPage: true});
+    }
+  };
+  const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.goto(url);
+  await page.getByRole("heading", {name: "Nouvel appareil"}).waitFor();
+  await page.locator("#choices button").first().waitFor();
+  assert.equal(await page.locator("#choices button").count(), 4);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".choices")).display), "grid");
+  await screenshot("setup-fr");
+  await page.selectOption("#language", "en");
+  await page.getByText("What would you like to monitor?").waitFor();
+  await screenshot("setup-en");
+  await page.setViewportSize({width: 360, height: 800});
+  await fits();
+  await screenshot("setup-mobile");
+  await page.click('button[value="modbus"]');
+  await page.fill("#name", "Meter");
+  await page.fill("#ip", "192.168.1.42");
+  assert.equal(await page.inputValue("#port"), "502");
+  await page.fill("#unit-id", "1");
+  await page.click("#next");
+  await page.fill("#metric", "Temperature");
+  await page.fill("#unit", "°C");
+  await page.selectOption("#function", "4");
+  await page.fill("#offset", "0");
+  await page.fill("#factor", "0.1");
+  await fits();
+  await screenshot("register-mobile");
+  assert.equal(await page.evaluate(() => document.querySelector("#wizard").checkValidity()), false);
+  await page.click("#back");
+  await page.click("#back");
+  await page.click('button[value="shelly"]');
+  assert.equal(await page.inputValue("#port"), "80");
+  assert.equal(await page.getAttribute("#password", "type"), "password");
+  await page.fill("#name", "Plug");
+  await page.fill("#ip", "192.168.1.42");
+  await page.fill("#password", "sample-only");
+  await page.click("#next");
+  await page.selectOption("#field", "voltage");
+  assert.equal(await page.inputValue("#unit"), "V");
+  await page.check("#authorized");
+  await page.click("#back");
+  await page.fill("#ip", "192.168.1.43");
+  assert.equal(await page.inputValue("#password"), "");
+  await page.click("#next");
+  assert.equal(await page.isChecked("#authorized"), false);
+  await page.click("#back");
+  await page.click("#back");
+  await page.selectOption("#language", "fr");
+  await page.click('button[value="simulated"]');
+  await page.click("#next");
+  await page.fill("#low", "25");
+  await page.click("#next");
+  await page.getByText("Le maximum doit dépasser le minimum.").waitFor();
+  await page.fill("#low", "18");
+  await page.click("#next");
+  await page.locator("#preview").waitFor();
+  await page.getByText(/30 secondes/).waitFor();
+  await fits();
+  await screenshot("preview");
+  assert.equal((await (await page.request.get(url + "api/config")).json()).devices.length, 0);
+  await page.click("#next");
+  await page.getByText("Atelier · Température", {exact: true}).waitFor();
+  await page.click("#add-point");
+  await page.selectOption("#language", "en");
+  await page.locator("#existing").waitFor();
+  assert.equal(await page.inputValue("#existing"), "atelier");
+  await page.click("#next");
+  await page.click("#next");
+  await page.getByRole("button", {name: "Save", exact: true}).waitFor();
+  await page.click("#next");
+  await page.getByText("Atelier · Humidity", {exact: true}).waitFor();
+  await page.locator("#chart circle").first().waitFor();
+  assert.equal(await page.inputValue("#metric"), "humidity");
+  assert.equal(await page.locator(".card").count(), 2);
+  await fits();
+  await page.setViewportSize({width: 1240, height: 870});
+  await screenshot("new-points");
+  await stop();
+  const reopened = await start("setup", "--db", db, "--port", "0");
+  await page.goto(reopened);
+  await page.getByText("Atelier · Température", {exact: true}).waitFor();
+  assert.equal(await page.locator(".card").count(), 2);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("Guided FR/EN setup, network forms, validation, two points and restart passed");
 }
 
 (async () => {
@@ -158,6 +262,7 @@ async function check(browser) {
   try {
     browser = await chromium.launch();
     await check(browser);
+    await guided(browser);
   } finally {
     await stop();
     await browser?.close();

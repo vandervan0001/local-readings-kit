@@ -1,12 +1,13 @@
 """SQLite storage, consistent backups and non-overwriting restoration."""
 
 from contextlib import closing, contextmanager
+import json
 import os
 from pathlib import Path
 import sqlite3
 import tempfile
 
-from .sources import fingerprint, number
+from .sources import fingerprint, number, validate_config
 
 APP_ID = 0x4C524B31
 VERSION = 1
@@ -47,6 +48,35 @@ def validate(db):
 
 
 class Store:
+    @classmethod
+    def guided(cls, path):
+        """A guided installation carries its settings inside its own backup."""
+        path = Path(path)
+        config = {"interval_seconds": 30, "devices": []}
+        if path.is_file() and path.stat().st_size:
+            with closing(connect(path)) as db:
+                validate(db)
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='guided'").fetchone():
+                    payload = db.execute("SELECT settings FROM guided WHERE id=1").fetchone()
+                    if not payload:
+                        raise ValueError("Missing setup data")
+                    config = validate_config(json.loads(payload[0]), guided=True)
+        return cls(path, config), config
+
+    def save_setup(self, config, reading):
+        """Commit the tested point, settings and new identity together."""
+        validate_config(config, guided=True)
+        expected = fingerprint(config)
+        with closing(connect(self.path, "rw")) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._check_config(db)
+            db.execute("CREATE TABLE IF NOT EXISTS guided (id INTEGER PRIMARY KEY, settings TEXT NOT NULL)")
+            db.execute("INSERT OR REPLACE INTO guided VALUES (1, ?)", (json.dumps(config),))
+            db.execute("UPDATE installation SET fingerprint=? WHERE id=1", (expected,))
+            db.execute("INSERT INTO readings VALUES (?, ?, ?, ?) ON CONFLICT(device, metric, ts) DO NOTHING",
+                       reading)
+        self.expected = expected
+
     def __init__(self, path, config):
         self.path = Path(path).resolve()
         self.expected = fingerprint(config)

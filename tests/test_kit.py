@@ -1,4 +1,4 @@
-from contextlib import closing
+from contextlib import closing, contextmanager
 import csv
 import json
 from pathlib import Path
@@ -204,15 +204,50 @@ class KitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_config(file)
 
-    def test_http_dashboard_history_csv_and_rejections(self):
-        self.store.put([("room", "temperature", 10, 20), ("room", "temperature", 20, 22)])
+    def start_dashboard(self):
         server = make_server(self.store, self.config, Health(), 0)
         thread = Thread(target=server.serve_forever)
         thread.start()
         self.addCleanup(server.server_close)
         self.addCleanup(thread.join)
         self.addCleanup(server.shutdown)
-        base = "http://127.0.0.1:" + str(server.server_address[1])
+        return "http://127.0.0.1:" + str(server.server_address[1])
+
+    def test_large_csv_byte_count_and_last_record(self):
+        self.store.put(("room", "temperature", t, t / 2) for t in range(20000))
+        base = self.start_dashboard()
+        path = "/api/export?device=room&metric=temperature&start=0&end=20000"
+        with urlopen(base + path, timeout=10) as response:
+            data = response.read()
+            self.assertGreater(len(data), 1024 * 1024)
+            self.assertEqual(int(response.headers["Content-Length"]), len(data))
+        lines = data.decode().splitlines()
+        self.assertEqual(len(lines), 20001)
+        self.assertTrue(lines[-1].endswith(",9999.5,simulated,°C"))
+
+    def test_failed_export_never_sends_partial_csv(self):
+        def interrupted_rows():
+            yield ("room", "temperature", 10, 20)
+            raise sqlite3.OperationalError("interrupted")
+
+        @contextmanager
+        def export(*args):
+            yield interrupted_rows()
+
+        base = self.start_dashboard()
+        path = "/api/export?device=room&metric=temperature&start=10&end=20"
+        with patch.object(self.store, "export", export):
+            with self.assertRaises(HTTPError) as failed:
+                with urlopen(base + path, timeout=5) as response:
+                    response.read()
+            with failed.exception as response:
+                self.assertEqual(response.code, 503)
+                self.assertIsNone(response.headers.get("Content-Disposition"))
+                self.assertEqual(json.load(response), {"error": "Database unavailable"})
+
+    def test_http_dashboard_history_csv_and_rejections(self):
+        self.store.put([("room", "temperature", 10, 20), ("room", "temperature", 20, 22)])
+        base = self.start_dashboard()
         def read(path):
             with urlopen(base + path, timeout=5) as response:
                 return response.read().decode()

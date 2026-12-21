@@ -20,11 +20,23 @@
     </div>
   </header>
   <main class="shell">
-    <section class="intro">
-      <p class="eyebrow" data-i18n="dashboard">TABLEAU DE BORD</p>
-      <h1 data-i18n="readings">Relevés locaux</h1>
-      <p data-i18n="intro">Dernières mesures et historique des appareils configurés.</p>
+    <section class="intro dashboard-head">
+      <div>
+        <p class="eyebrow" data-i18n="dashboard">TABLEAU DE BORD</p>
+        <h1 data-i18n="readings">Relevés locaux</h1>
+        <p data-i18n="intro">Dernières mesures et historique des appareils configurés.</p>
+      </div>
+      <nav id="manage" hidden>
+        <a class="button" id="add-device" data-i18n="newDevice"></a>
+        <a class="button primary" id="add-point" data-i18n="newPoint"></a>
+        <a class="button" id="reconnect" data-i18n="reconnect"></a>
+      </nav>
     </section>
+    <details id="guide" hidden>
+      <summary data-i18n="startSetup"></summary>
+      <p data-i18n="startHelp"></p>
+      <code>python3 -m readings_kit</code>
+    </details>
     <div id="notice" class="notice" role="status">Chargement des relevés…</div>
     <section aria-labelledby="latest-title">
       <div class="section-head">

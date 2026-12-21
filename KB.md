@@ -12,6 +12,8 @@ Invalidate the chart and download together when the selection changes. A slow re
 
 Keep “offline”, “missing” and “stale” separate. If the server is unreachable, the browser cannot confirm freshness. Resizing the page must preserve that state.
 
+Finish reading SQLite before sending CSV headers. An interrupted query once returned a partial download with HTTP 200. Send the byte count so clients can also detect interrupted transfers.
+
 ## Browser tests
 
 Run these optional checks from the repository root with Node.js, npm and Python 3.11 or later.
@@ -23,3 +25,9 @@ node tests/browser.cjs
 ```
 
 The test runs the real dashboard on a temporary loopback port and uses simulated data. GitHub Actions also installs Chromium’s Linux system dependencies.
+
+## Guided setup
+
+Bind a preview to the current configuration and consume it once. A failed second test used to leave the first confirmation valid. Save settings and the first reading together so a failed insert cannot strand a device.
+
+Clear credentials and consent when the destination changes. Navigating back from a measurement once kept both fields for a different address. Keep passwords out of settings, URLs, backups and responses.

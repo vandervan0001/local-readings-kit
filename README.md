@@ -2,9 +2,9 @@
 
 [English guide](README.en.md)
 
-Affichez la température et l’humidité dans votre navigateur. Les relevés restent sur votre ordinateur dans une base SQLite. La démo fonctionne sans sonde, sans compte et sans paquet Python supplémentaire.
+Créez un tableau de bord de température, d’humidité ou de consommation électrique dans votre navigateur. Les relevés restent sur votre ordinateur dans une base SQLite. Vous pouvez commencer sans matériel, sans compte et sans installer de paquet Python supplémentaire.
 
-## Démarrer la démonstration
+## Installer le kit
 
 Sur Linux ou macOS, utilisez Python 3.11 ou plus récent avec SQLite. Sous Debian ou Ubuntu, installez au besoin `git` et `python3` avec `sudo apt install git python3`. Sur macOS, [python.org](https://www.python.org/downloads/) fournit un installateur.
 
@@ -15,10 +15,34 @@ git clone https://github.com/vandervan0001/local-readings-kit.git
 cd local-readings-kit
 ```
 
-Vérifiez la version de Python, puis démarrez la démo.
+## Créer votre premier point
+
+Lancez `sh start.command` dans le terminal. Sur macOS, vous pouvez aussi double-cliquer sur `start.command` si le système le permet. Gardez le terminal ouvert pendant la collecte.
+
+Si vous préférez lancer Python directement, utilisez les commandes suivantes.
 
 ```sh
 python3 --version
+python3 -m readings_kit setup --open
+```
+
+Si le navigateur ne s’ouvre pas, ouvrez [le tableau de bord](http://127.0.0.1:8765/) sur le même ordinateur.
+
+1. Cliquez sur **Simulation**, gardez le nom « Atelier » et cliquez sur **Continuer**.
+2. Gardez « Température » et les valeurs proposées. Cliquez sur **Tester la lecture**, puis sur **Enregistrer**.
+3. La première carte apparaît. Cliquez sur **+ Nouveau point** pour ajouter l’humidité ou sur **+ Nouvel appareil** pour connecter un autre équipement.
+
+![Choix de la source dans l’assistant](docs/setup-fr.png)
+
+Le [guide pas à pas](docs/assistant.md) explique comment brancher une source de données, ajouter un point et restaurer votre installation. L’assistant accepte une sonde DS18B20 sous Linux, une prise Shelly Plus avec mesure de consommation ou un compteur via Modbus TCP. Utilisez uniquement un appareil dont la lecture vous est autorisée.
+
+Les réglages et les relevés sont dans `data/installation.sqlite3`. Arrêtez avec Ctrl+C et relancez la même commande pour les retrouver. Le mot de passe éventuel de la prise reste en mémoire. Cliquez sur **Reconnecter** après chaque redémarrage pour le saisir à nouveau.
+
+## Voir une démo avec six heures d’historique
+
+Arrêtez l’assistant avec Ctrl+C si le port est déjà occupé. Cette démo utilise une base séparée, `data/demo.sqlite3`.
+
+```sh
 python3 -m readings_kit demo
 ```
 
@@ -38,9 +62,9 @@ Chaque carte affiche la source, la dernière valeur et son heure. **Absent** sig
 
 Le sélecteur en haut de page permet de passer en anglais. Le lien `/?lang=en` ouvre directement cette version. Les libellés personnalisés peuvent fournir un champ facultatif `label_en`.
 
-Choisissez un appareil, une mesure et une période de 31 jours maximum. Le graphique regroupe les relevés en moyennes si nécessaire. Le tableau dépliable détaille les points affichés. **Exporter en CSV** télécharge les relevés bruts de la sélection, début inclus et fin exclue. Les heures à l’écran suivent le fuseau du navigateur. Le CSV indique l’heure UTC, la source (`simulated` ou `w1`) et l’unité.
+Choisissez un appareil, une mesure et une période de 31 jours maximum. Le graphique regroupe les relevés en moyennes si nécessaire. Le tableau dépliable détaille les points affichés. **Exporter en CSV** télécharge les relevés bruts de la sélection, début inclus et fin exclue. Les heures à l’écran suivent le fuseau du navigateur. Le CSV indique l’heure UTC, la source (`simulated`, `w1`, `shelly` ou `modbus`) et l’unité.
 
-## Configurer un appareil
+## Configuration manuelle facultative avec un fichier TOML
 
 Arrêtez la démo. Copiez sa configuration, puis ouvrez `mon-appareil.toml` dans un éditeur de texte avant de lancer `serve`. Pour simuler une autre pièce, changez `label`, `label_en` et les limites `low` et `high` de sa température. `interval_seconds` règle le délai entre deux collectes, de 5 à 3 600 secondes. Les identifiants commencent par une lettre minuscule ou un chiffre et acceptent aussi `-` et `_` après le premier caractère, sur 32 caractères maximum.
 
@@ -62,6 +86,8 @@ python3 -m readings_kit serve --config ma-sonde.toml --db data/sonde.sqlite3
 La commande `collect` effectue une seule lecture et termine avec un code d’erreur si une source échoue. `serve` collecte ensuite à intervalles réguliers. Le programme lit uniquement les fichiers de mesure Linux de la sonde configurée.
 
 ## Sauvegarder et restaurer
+
+Pour les points créés dans le navigateur, suivez [la procédure de sauvegarde de l’assistant](docs/assistant.md#sauvegarder-puis-retrouver-ses-points). Les exemples ci-dessous portent sur la démo et le mode manuel.
 
 Vous pouvez sauvegarder pendant la collecte depuis un deuxième terminal ouvert dans le même dossier. Essayez d’abord avec la démo. Chaque destination doit être nouvelle.
 
@@ -97,7 +123,9 @@ La sauvegarde et la restauration vérifient l’intégrité SQLite et refusent d
 
 ## Périmètre et sécurité
 
-Le serveur écoute uniquement sur `127.0.0.1`. Toute personne ou application ayant accès à cet ordinateur peut lire les relevés. Le kit ne fournit pas d’authentification, de TLS ou de service réseau multiutilisateur. Ne l’exposez pas sur Internet. Les fichiers de données et les sauvegardes restent à protéger sur le système.
+Le tableau de bord écoute sur `127.0.0.1`. Toute personne ayant accès à cet ordinateur peut consulter les mesures et configurer des points. Le tableau de bord ne demande pas de mot de passe. Ne l’exposez pas sur Internet. Protégez les bases et les sauvegardes. Ne restaurez que vos propres sauvegardes, car le kit reprend la collecte aux adresses enregistrées.
+
+Réservez les appareils réseau à un réseau privé de confiance. Les mesures transitent en clair. Le kit lit le canal `switch:0` via HTTP sur Shelly et les registres Modbus TCP avec les fonctions 03 ou 04. Les tests utilisent des réponses simulées.
 
 Le kit ne gère pas encore le démarrage automatique, la rotation des données ou les alertes externes. Surveillez l’espace disque. Les exemples simulés fonctionnent sans matériel. Le parcours DS18B20 est documenté à partir des fiches techniques et testé avec des fichiers simulés. Aucun essai physique sur Raspberry Pi ou mini-PC x86 n’est établi.
 

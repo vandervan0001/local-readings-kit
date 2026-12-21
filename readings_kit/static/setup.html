@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Readings Kit</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/setup.css">
+  <script src="/setup.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell brand">
+      <span class="mark" aria-hidden="true">⌁</span>
+      <span>Local Readings Kit</span>
+      <span class="local" data-t="local"></span>
+      <select id="language" aria-label="Language / Langue">
+        <option value="fr">Français</option><option value="en">English</option>
+      </select>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="crumb"><span class="eyebrow" data-t="setup"></span>
+      <a id="dashboard" hidden data-t="dashboard"></a></div>
+    <div class="wizard">
+      <aside>
+        <h1 id="title"></h1>
+        <ol id="steps"></ol>
+        <div class="tip"><strong data-t="tipTitle"></strong><p id="tip"></p></div>
+      </aside>
+      <div class="work">
+        <p class="eyebrow" id="progress"></p>
+        <h2 tabindex="-1" id="heading"></h2>
+        <p id="help"></p>
+        <form autocomplete="off" id="wizard" hidden>
+          <fieldset id="pick">
+            <div class="choices" id="choices">
+              <button value="simulated" type="button">
+                <svg viewBox="0 0 32 32"><path d="M3 17C9-18 18 50 29 15M3 26h26"/></svg>
+                <strong data-t="simulated"></strong><span data-t="example"></span>
+              </button>
+              <button value="w1" type="button">
+                <svg viewBox="0 0 32 32"><path d="M12 18V7a4 4 0 0 1 8 0v11a6 6 0 1 1-8 0ZM16 12v10M24 7h4m-4 5h2"/><circle cx="16" cy="23" r="2"/></svg>
+                <strong data-t="w1"></strong><span data-t="linux"></span>
+              </button>
+              <button value="shelly" type="button">
+                <svg viewBox="0 0 32 32"><path d="M11 10V4m10 6V4M7 10h18v5a9 9 0 0 1-18 0ZM16 24v5"/></svg>
+                <strong data-t="shelly"></strong><span data-t="plug"></span>
+              </button>
+              <button value="modbus" type="button">
+                <svg viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="16" rx="3"/><path d="M9 10h8M9 14h3m9 0h2m-7 6v6M5 26h22"/></svg>
+                <strong data-t="modbus"></strong><span data-t="gateway"></span>
+              </button>
+            </div>
+            <label id="existing-wrap" hidden><span data-t="device"></span><select id="existing"></select></label>
+            <p id="details"></p>
+          </fieldset>
+          <fieldset id="connection" hidden>
+            <label id="name-wrap"><span data-t="deviceName"></span><input id="name" maxlength="64" required></label>
+            <div id="probe-fields" hidden>
+              <label><span data-t="sensor"></span><input id="sensor" list="detected" pattern="28-[0-9a-f]{12}" required placeholder="28-000000000001"></label>
+              <datalist id="detected"></datalist>
+              <p class="note" id="detection"></p>
+            </div>
+            <div id="network" hidden>
+              <div class="row">
+                <label><span data-t="ip"></span><input id="ip" required maxlength="15" inputmode="decimal" placeholder="192.168.1.42"></label>
+                <label><span>Port</span><input id="port" required type="number" min="1" max="65535"></label>
+              </div>
+              <label id="password-wrap"><span data-t="password"></span><input type="password" id="password" autocomplete="off" maxlength="256"></label>
+              <label id="address-wrap"><span data-t="unitId"></span><input type="number" id="unit-id" min="1" max="247" required></label>
+              <p class="note" id="network-help"></p>
+            </div>
+          </fieldset>
+          <fieldset id="point" hidden>
+            <label id="shelly-wrap"><span data-t="channel"></span><select id="field">
+              <option value="apower" data-t="apower"></option><option value="voltage" data-t="voltage"></option>
+              <option value="current" data-t="current"></option><option value="energy" data-t="energy"></option>
+            </select></label>
+            <div class="row">
+              <label><span data-t="metricName"></span><input id="metric" maxlength="64" required></label>
+              <label><span data-t="unit"></span><input id="unit" maxlength="24" required></label>
+            </div>
+            <div id="limits" class="row">
+              <label><span>Minimum</span><input id="low" type="number" step="any" required></label>
+              <label><span>Maximum</span><input id="high" type="number" step="any" required></label>
+            </div>
+            <div id="register" hidden>
+              <div class="row">
+                <label><span data-t="function"></span><select id="function" required>
+                  <option value="" data-t="choose"></option><option value="3">03 · Holding</option><option value="4">04 · Input</option>
+                </select></label>
+                <label><span data-t="offset"></span><input type="number" id="offset" min="0" max="65535" required></label>
+              </div>
+              <div class="row">
+                <label><span>Format</span><select id="kind"><option>uint16</option><option>int16</option><option>float32</option></select></label>
+                <label><span data-t="factor"></span><input type="number" id="factor" value="1" step="any" required></label>
+              </div>
+              <p class="note" data-t="modbusHelp"></p>
+            </div>
+          </fieldset>
+          <label id="consent" hidden><input type="checkbox" id="authorized" required><span id="permission"></span></label>
+          <div id="preview" hidden><p id="summary"></p><output id="value"></output>
+            <p class="note" id="cadence" data-t="cadence"></p></div>
+          <div class="buttons">
+            <button type="button" id="back" data-t="back"></button>
+            <button class="primary" id="next" type="submit"></button>
+          </div>
+        </form>
+        <p class="notice warn" id="error" role="alert" hidden></p>
+        <a id="retry" hidden data-t="retry"></a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

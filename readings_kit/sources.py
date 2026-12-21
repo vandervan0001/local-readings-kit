@@ -5,7 +5,13 @@ import json
 import math
 from pathlib import Path
 import re
+import time
 import tomllib
+
+from .modbus import read_register, validate_register
+from .shelly import read_shelly, validate_endpoint
+
+SHELLY_UNITS = {"apower": "W", "voltage": "V", "current": "A", "energy": "Wh"}
 
 ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}\Z")
 W1_ID = re.compile(r"28-[0-9a-f]{12}\Z")
@@ -44,17 +50,33 @@ def label(value):
 
 def load_config(path):
     with Path(path).open("rb") as stream:
-        config = tomllib.load(stream)
+        return validate_config(tomllib.load(stream))
+
+
+def register_args(device, metric):
+    return (device["ip"], device["port"], device["unit_id"], metric["function"],
+            metric["address"], metric["kind"], metric["factor"])
+
+
+def validate_config(config, guided=False):
     keys(config, ("interval_seconds", "devices"))
     interval = config["interval_seconds"]
     if type(interval) is not int or not 5 <= interval <= 3600:
         raise ValueError("Interval must be between 5 and 3600 seconds")
     devices = config["devices"]
-    if not isinstance(devices, list) or not 1 <= len(devices) <= 32:
+    if not isinstance(devices, list) or not (0 if guided else 1) <= len(devices) <= 32:
         raise ValueError("Configure 1 to 32 devices")
     seen = set()
     for device in devices:
-        keys(device, ("id", "label", "source", "metrics"), ("sensor_id", "label_en"))
+        if not isinstance(device, dict):
+            raise ValueError("Invalid device")
+        source = device.get("source")
+        fields = {"simulated": (), "w1": ("sensor_id",)}
+        if guided:
+            fields.update(shelly=("ip", "port", "protected"), modbus=("ip", "port", "unit_id"))
+        if not isinstance(source, str) or source not in fields:
+            raise ValueError("Unknown source")
+        keys(device, ("id", "label", "source", "metrics") + fields[source], ("label_en",))
         ident = identifier(device["id"])
         if ident in seen:
             raise ValueError("Duplicate device")
@@ -62,14 +84,13 @@ def load_config(path):
         label(device["label"])
         if "label_en" in device:
             label(device["label_en"])
-        source = device["source"]
-        if source not in ("simulated", "w1"):
-            raise ValueError("Unknown source")
         if source == "w1":
             if not isinstance(device.get("sensor_id"), str) or not W1_ID.fullmatch(device["sensor_id"]):
                 raise ValueError("Invalid DS18B20 ID")
-        elif "sensor_id" in device:
-            raise ValueError("sensor_id is reserved for w1")
+        if source == "shelly":
+            validate_endpoint(device["ip"], device["port"])
+            if type(device["protected"]) is not bool:
+                raise ValueError("Invalid authentication setting")
         metrics = device["metrics"]
         if not isinstance(metrics, list) or not 1 <= len(metrics) <= 16:
             raise ValueError("Configure 1 to 16 measurements per device")
@@ -77,7 +98,8 @@ def load_config(path):
             raise ValueError("Only one temperature per w1 probe")
         names = set()
         for metric in metrics:
-            extra = ("low", "high", "period_seconds") if source == "simulated" else ()
+            extra = {"simulated": ("low", "high", "period_seconds"), "shelly": ("field",),
+                     "modbus": ("function", "address", "kind", "factor")}.get(source, ())
             keys(metric, ("id", "label", "unit") + extra, ("label_en",))
             ident = identifier(metric["id"])
             if ident in names:
@@ -90,6 +112,11 @@ def load_config(path):
             if source == "simulated":
                 if number(metric["low"]) >= number(metric["high"]) or number(metric["period_seconds"]) < 5:
                     raise ValueError("Invalid simulated range or period")
+            elif source == "shelly":
+                if SHELLY_UNITS.get(metric["field"]) != metric["unit"]:
+                    raise ValueError("Invalid Shelly measurement")
+            elif source == "modbus":
+                validate_register(*register_args(device, metric))
             elif metric["unit"] != "°C":
                 raise ValueError("The w1 probe reports degrees Celsius")
     return config
@@ -123,14 +150,42 @@ def read_w1(sensor_id, root=W1_ROOT):
     return value
 
 
-def collect(config, timestamp):
+def read_point(device, metric, timestamp, shelly=None):
+    if device["source"] == "simulated":
+        return number(simulated(metric, timestamp))
+    if device["source"] == "w1":
+        return number(read_w1(device["sensor_id"]))
+    if device["source"] == "modbus":
+        return number(read_register(*register_args(device, metric)))
+    if metric["field"] not in shelly:
+        raise ValueError("field")
+    return number(shelly[metric["field"]])
+
+
+def collect(config, timestamp, passwords=None, stop=None):
     rows, errors = [], []
     for device in config["devices"]:
+        if stop and stop.is_set():
+            break
+        status = None
         try:
-            for metric in device["metrics"]:
-                value = (simulated(metric, timestamp) if device["source"] == "simulated"
-                         else read_w1(device["sensor_id"]))
-                rows.append((device["id"], metric["id"], timestamp, number(value)))
-        except (OSError, ValueError, UnicodeError) as exc:
+            if device["source"] == "shelly":
+                password = (passwords or {}).get(device["id"], "")
+                if device["protected"] and not password:
+                    raise ValueError("auth")
+                status = read_shelly(device["ip"], device["port"], password)
+        except (OSError, ValueError) as exc:
             errors.append(f'{device["id"]}: {exc}')
+            continue
+        for metric in device["metrics"]:
+            if stop and stop.is_set():
+                break
+            try:
+                ts = timestamp if timestamp is not None else int(time.time())
+                value = read_point(device, metric, ts, status)
+                rows.append((device["id"], metric["id"], ts, value))
+            except (OSError, ValueError) as exc:
+                errors.append(f'{device["id"]}: {exc}')
+                if str(exc) == "unreachable":
+                    break
     return rows, errors

@@ -17,6 +17,12 @@ body { margin: 0; }
 .local { margin-left: auto; font-size: .8rem; font-weight: 500; color: #c4d9df; }
 #language { padding: 5px 8px; font-size: .8rem; }
 .intro { padding: 38px 0 20px; }
+.dashboard-head, #manage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dashboard-head { justify-content: space-between; gap: 18px; }
+.primary { background: #076d67; border-color: #076d67; color: white; }
+.primary:hover { background: #075b57; }
+#guide { margin-bottom: 16px; }
+#guide p { margin: 8px 0; }
 .eyebrow { color: var(--accent); font-weight: 750; font-size: .72rem; letter-spacing: .14em; margin: 0 0 6px; }
 h1, h2, p { margin-top: 0; }
 h1 { font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.12; letter-spacing: -.045em; margin-bottom: 9px; }

@@ -2,9 +2,9 @@
 
 [Guide en français](README.md)
 
-View temperature and humidity in your browser. Readings stay on your computer in a SQLite database. The demo needs no sensor, account or extra Python packages.
+Build a dashboard for temperature, humidity or power consumption in your browser. Readings stay on your computer in a SQLite database. You can get started without hardware, an account or extra Python packages.
 
-## Start the demo
+## Install the kit
 
 On Linux or macOS, use Python 3.11 or newer with SQLite.
 
@@ -17,10 +17,34 @@ git clone https://github.com/vandervan0001/local-readings-kit.git
 cd local-readings-kit
 ```
 
-Check your Python version and start the demo.
+## Create your first point
+
+Run `sh start.command` in the terminal. On macOS, you can also double-click `start.command` if your system allows it. Keep the terminal open while the kit collects readings.
+
+To start the wizard directly with Python, use these commands.
 
 ```sh
 python3 --version
+python3 -m readings_kit setup --open
+```
+
+Choose **English** at the top or open the [English dashboard](http://127.0.0.1:8765/?lang=en) on the same computer.
+
+1. Choose **Simulator**, keep the name “Workshop” and click **Continue**.
+2. Keep “Temperature” and the suggested values. Click **Test reading**, then **Save**.
+3. Your first card appears. Click **+ New point** to add humidity or **+ New device** to connect another device.
+
+![Choosing a source in the setup wizard](docs/setup-en.png)
+
+The [step-by-step guide](docs/setup.md) covers connecting a device, adding points and restoring your installation. The wizard supports a DS18B20 probe on Linux, a Shelly Plus plug with power metering or a meter via Modbus TCP. Only read devices you have permission to access.
+
+Settings and readings live in `data/installation.sqlite3`. Press Ctrl+C to stop and run the same command to reopen your dashboard. The kit keeps the optional plug password in memory. Select **Reconnect** to enter it again after each restart.
+
+## Try a demo with six hours of history
+
+Stop the wizard with Ctrl+C if it is using the same port. This demo uses a separate database, `data/demo.sqlite3`.
+
+```sh
 python3 -m readings_kit demo
 ```
 
@@ -40,9 +64,9 @@ The language selector at the top of the page switches between English and French
 
 Each card shows the source, latest value and timestamp. **Missing** means no reading has arrived yet. **Stale** means more than three intervals have passed without a new reading. **Offline** means the browser can no longer verify the readings. It retries every ten seconds.
 
-Select a device, measurement and period of up to 31 days. The chart averages readings when needed. Expand the table to inspect the displayed points. **Export CSV** downloads the raw readings from the start time up to, but excluding, the end time. The browser displays local times. The CSV includes UTC timestamps, source (`simulated` or `w1`) and unit.
+Select a device, measurement and period of up to 31 days. The chart averages readings when needed. Expand the table to inspect the displayed points. **Export CSV** downloads the raw readings from the start time up to, but excluding, the end time. The browser displays local times. The CSV includes UTC timestamps, source (`simulated`, `w1`, `shelly` or `modbus`) and unit.
 
-## Configure a device
+## Optional manual setup with a TOML file
 
 Stop the demo. Copy its configuration, then open `my-device.toml` in a text editor before starting `serve`. To simulate another room, change `label`, `label_en` and the temperature limits `low` and `high`. Set `interval_seconds` to the delay between collections, from 5 to 3,600 seconds. IDs start with a lowercase letter or digit. They can also contain hyphens and underscores after the first character, up to 32 characters total.
 
@@ -68,6 +92,8 @@ python3 -m readings_kit serve --config my-probe.toml --db data/probe.sqlite3
 Use a new database for each configuration. The kit refuses to mix configurations in one database, including changes to labels or intervals.
 
 ## Back up and restore
+
+For points created in the browser, follow the [wizard backup instructions](docs/setup.md). The examples below cover the demo and manual setup.
 
 You can back up the database during collection from a second terminal in the same folder. Try it with the demo first. Choose a new filename for each destination.
 
@@ -103,7 +129,9 @@ Both commands check SQLite integrity and refuse to overwrite a file. Create the 
 
 ## Security and limits
 
-The server binds only to `127.0.0.1`. Anyone or any application with access to this computer can read the measurements. The kit has no authentication, TLS or multiuser network service. Do not expose it to the Internet. Protect the data and backup files on your system.
+The dashboard binds only to `127.0.0.1`. Anyone with access to this computer can view readings and configure points. The dashboard has no password. Keep it off the Internet. Protect the database and backup files. Only restore your own backups because collection resumes at the saved addresses.
+
+Use network devices on a trusted private network. Measurements travel unencrypted. The kit reads Shelly channel `switch:0` over HTTP and Modbus TCP registers with functions 03 or 04. Tests use simulated replies.
 
 Automatic startup, data rotation and external alerts are outside this version. Monitor free disk space. The simulation works without hardware. The DS18B20 parser is tested with fictional files. No physical Raspberry Pi or x86 mini-PC test has been performed.
 

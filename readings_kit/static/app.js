@@ -4,6 +4,11 @@ const el = id => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
 const words = {
   fr: {
+    newDevice: "+ Nouvel appareil", newPoint: "+ Nouveau point", reconnect: "Reconnecter",
+    startSetup: "Créer mon tableau de bord", startHelp: "Arrêtez cette session avec Ctrl+C dans le terminal. Lancez cette commande et rouvrez la page pour créer vos appareils dans une base séparée.",
+    shelly: "Prise Shelly", modbus: "Modbus TCP", auth: "Mot de passe requis. Cliquez sur Reconnecter.",
+    unreachable: "Vérifiez l’adresse IP, le port et la connexion.", response: "Réponse de l’appareil illisible.",
+    register: "Vérifiez le registre et le numéro de l’appareil.", field: "Mesure indisponible sur cette prise.",
     local: "Sur cet ordinateur", dashboard: "TABLEAU DE BORD", readings: "Relevés locaux",
     intro: "Dernières mesures et historique des appareils configurés.", latest: "Dernières valeurs",
     history: "HISTORIQUE", chart: "Courbe des mesures", export: "Exporter en CSV",
@@ -23,6 +28,11 @@ const words = {
     connection: "Connexion interrompue. Impossible de vérifier les dernières valeurs. Nouvelle tentative automatique.", loadingNow: "Chargement des relevés…"
   },
   en: {
+    newDevice: "+ New device", newPoint: "+ New point", reconnect: "Reconnect",
+    startSetup: "Create my dashboard", startHelp: "Stop this session with Ctrl+C in the terminal. Run this command and reopen the page to set up your devices in a separate database.",
+    shelly: "Shelly plug", modbus: "Modbus TCP", auth: "Password required. Select Reconnect.",
+    unreachable: "Check the IP address, port and connection.", response: "Invalid device response.",
+    register: "Check the register and unit ID.", field: "This plug does not report that measurement.",
     local: "On this computer", dashboard: "DASHBOARD", readings: "Local readings",
     intro: "Latest measurements and history for configured devices.", latest: "Latest values",
     history: "HISTORY", chart: "Measurement chart", export: "Export CSV",
@@ -48,7 +58,16 @@ const label = item => language === "en" && item.label_en ? item.label_en : item.
 const locale = () => language === "en" ? "en-GB" : "fr-CH";
 const formatNumber = n => new Intl.NumberFormat(locale(), {maximumFractionDigits: 2}).format(n);
 const formatTime = ts => new Date(ts * 1000).toLocaleString(locale());
-const sourceLabel = device => tr(device.source === "simulated" ? "simulated" : "probe");
+const sourceLabel = device => tr(device.source === "w1" ? "probe" : device.source);
+function menu() {
+  el("guide").hidden = config.guided;
+  el("manage").hidden = !config.guided;
+  el("add-device").href = "/setup?lang=" + language;
+  el("add-point").href = "/setup?action=point&lang=" + language;
+  el("reconnect").href = "/setup?action=reconnect&lang=" + language;
+  el("reconnect").hidden = !config.devices.some(d => ["shelly", "modbus"].includes(d.source));
+  el("add-point").hidden = !config.devices.some(d => d.source !== "w1" && d.metrics.length < (d.source === "shelly" ? 4 : 16));
+}
 let config, latest, lastHistory, customRange;
 let rangeInvalid = false, online = false, requestNumber = 0, latestRequest = 0;
 
@@ -121,9 +140,13 @@ function renderLatest(data) {
   el("updated").textContent = tr("checked") + " " + new Date(data.now * 1000).toLocaleTimeString(locale());
   const simulated = config.devices.filter(d => d.source === "simulated").length;
   const messages = [];
-  if (simulated) messages.push(tr(simulated === config.devices.length ? "demo" : "mixed"));
+  if (simulated) messages.push(tr(simulated === config.devices.length ? (config.guided ? "simulated" : "demo") : "mixed"));
   if (problems) messages.push(tr("problems") + " · " + problems);
-  if (data.health.errors.length) messages.push(tr("error") + " · " + data.health.errors.join(" · "));
+  if (data.health.errors.length) messages.push(tr("error") + " · " + data.health.errors.map(message => {
+    const [id, code] = message.split(": ");
+    const device = config.devices.find(d => d.id === id);
+    return device && Object.hasOwn(words[language], code) ? label(device) + " · " + tr(code) : message;
+  }).join(" · "));
   if (!messages.length) messages.push(tr("active"));
   notice(messages.join(" "), Boolean(problems || data.health.errors.length));
 }
@@ -270,9 +293,17 @@ async function refresh() {
         disconnect("restarted");
         return;
       }
+      if (current.guided && !current.devices.length) {
+        location.replace("/setup?lang=" + language);
+        return;
+      }
       config = current;
+      menu();
       options(el("device"), config.devices);
+      const params = new URLSearchParams(location.search);
+      if (config.devices.some(d => d.id === params.get("device"))) el("device").value = params.get("device");
       setMetrics();
+      if ([...el("metric").options].some(o => o.value === params.get("metric"))) el("metric").value = params.get("metric");
     }
     latest = data;
     online = true;
@@ -293,6 +324,7 @@ function init() {
     window.history.replaceState(null, "", url);
     translate();
     if (config) {
+      menu();
       options(el("device"), config.devices);
       el("device").value = device;
       setMetrics();
