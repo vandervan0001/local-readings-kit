@@ -4,7 +4,19 @@
 
 Build a dashboard for temperature, humidity or power consumption in your browser. Readings stay on your computer in a SQLite database. You can get started without hardware, an account or extra Python packages.
 
-## Install the kit
+## Install without a terminal
+
+Download the [installer for your system](https://github.com/vandervan0001/local-readings-kit/releases/latest) and double-click it. The **Source code** files are for manual setup.
+
+- **Windows x64** · open the file ending in `windows-x64-setup.exe` and choose your language. It includes Python. Windows may block the unsigned installer.
+- **Debian or Ubuntu desktop** · open the `.deb` file and click **Install**. Your package manager installs Python and any missing components.
+- **Mac with Apple silicon** · Apple notarization is pending. The Mac installer is not available for download yet.
+
+Open **Local Readings Kit**. Your browser opens the wizard. Choose **Simulator**, then **Continue**, **Test reading** and **Save**. Keep the small app window open to collect readings.
+
+[Graphical installation guide and data folders](docs/install.md)
+
+## Manual setup from source
 
 On Linux or macOS, use Python 3.11 or newer with SQLite.
 
