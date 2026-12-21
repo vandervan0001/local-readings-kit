@@ -31,7 +31,7 @@ Ces résultats concernent les fichiers de la [version 0.3.0](https://github.com/
 | Environnement | Vérifications |
 | --- | --- |
 | Windows 10 22H2 x64, Enterprise Evaluation, build 19045 | Installation en compte standard, raccourcis et lancement. Création, enregistrement et affichage d’un relevé simulé dans Chrome for Testing 159.0.8154.112. Empreinte SQLite identique après désinstallation. |
-| Windows 11 24H2 x64, Enterprise LTSC Evaluation, build 26100 | Installation en compte standard, raccourcis, Autotest avec Python embarqué, ouverture de la fenêtre de l’application et réponse HTTP 200 de l’API de configuration. Empreinte SQLite identique après désinstallation. [Journal GitHub Actions](https://github.com/vandervan0001/local-readings-kit/actions/runs/50794083354/job/156751381105) |
+| Windows 11 24H2 x64, Enterprise LTSC Evaluation, build 26100 | Installation en compte standard et création des raccourcis. Autotest avec Python embarqué, ouverture de la fenêtre de l’application et réponse HTTP 200 de l’API de configuration. Empreinte SQLite identique après désinstallation. [Journal GitHub Actions](https://github.com/vandervan0001/local-readings-kit/actions/runs/50794083354/job/156751381105) |
 | Windows Server 2025 x64 | Installation, raccourcis, autotest de l’application et conservation de la base lors de la désinstallation. [Journal GitHub Actions](https://github.com/vandervan0001/local-readings-kit/actions/runs/50762317963/job/156644487965) |
 | Ubuntu 24.04 x64 | Paquet `.deb` installé avec APT. Autotest graphique sous Xvfb et désinstallation vérifiés. [Journal GitHub Actions](https://github.com/vandervan0001/local-readings-kit/actions/runs/50762317963/job/156644487909) |
 
